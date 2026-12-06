@@ -8,14 +8,14 @@ import (
 	"unsafe"
 )
 
-// Appels Windows utilisés par l'appli (bibliothèque standard de Go uniquement).
+// Windows calls used by the app (Go standard library only).
 
 var (
 	kernel32 = syscall.NewLazyDLL("kernel32.dll")
 	user32   = syscall.NewLazyDLL("user32.dll")
 	shell32  = syscall.NewLazyDLL("shell32.dll")
-	// crypt32 n'est chargée qu'après SetDefaultDllDirectories (recherche
-	// limitée à System32) : une DLL piégée posée à côté de l'exe est ignorée.
+	// crypt32 is loaded only after SetDefaultDllDirectories (search
+	// limited to System32): a planted DLL next to the exe is ignored.
 	crypt32 = syscall.NewLazyDLL("crypt32.dll")
 
 	procSetDefaultDllDirectories   = kernel32.NewProc("SetDefaultDllDirectories")
@@ -44,7 +44,7 @@ type dataBlob struct {
 	pbData *byte
 }
 
-// u16 convertit une chaîne Go en chaîne Windows (UTF-16 terminée par zéro).
+// u16 converts a Go string to a Windows string (zero-terminated UTF-16).
 func u16(s string) *uint16 {
 	p, err := syscall.UTF16PtrFromString(strings.ReplaceAll(s, "\x00", ""))
 	if err != nil {

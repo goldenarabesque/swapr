@@ -2,8 +2,8 @@
 
 package main
 
-// Banc d'essai de l'interface, hors Windows : faux Riot Client, faux
-// chiffrement, délais simulés. Lancement :
+// UI test harness, off Windows: fake Riot Client, fake
+// encryption, simulated delays. Run:
 //   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_PORT=8765)
 
 import (
@@ -23,14 +23,14 @@ import (
 	"time"
 )
 
-// Profils fictifs (cartes générées, aucune image de Riot).
+// Fake profiles (generated cards, no Riot images).
 var devProfiles = map[string]valProfile{
 	"a1b2c3d4-0000-4000-8000-000000000001": {CardID: "0d0d0d0d-0000-4000-8000-00000000c001", Rank: 19, Level: 142},
 	"a1b2c3d4-0000-4000-8000-000000000002": {CardID: "0d0d0d0d-0000-4000-8000-00000000c002", Rank: 13, Level: 58},
 	"a1b2c3d4-0000-4000-8000-000000000003": {CardID: "0d0d0d0d-0000-4000-8000-00000000c003", Rank: 25, Level: 311},
 }
 
-// devArt dessine une fausse « carte de joueur » abstraite.
+// devArt draws a fake abstract "player card".
 func devArt(cardID, kind string) ([]byte, error) {
 	w, hgt := 128, 128
 	if kind == "wide" {
@@ -212,6 +212,6 @@ func main() {
 	}
 	u := newUI(sw, "dev", host)
 	fmt.Println("http://" + host + "/auth?t=dev")
-	fmt.Println("données :", root, strings.Repeat("-", 3))
+	fmt.Println("data:", root, strings.Repeat("-", 3))
 	panic(http.Serve(ln, u.Handler()))
 }

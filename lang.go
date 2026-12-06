@@ -1,12 +1,12 @@
 package main
 
-// appLang est la langue de l'appli : "fr" ou "en" (fixée au démarrage d'après Windows).
+// appLang is the app language: "fr" or "en" (set at startup from Windows).
 var appLang = "fr"
 
-// version est remplacée au moment de la compilation (-ldflags "-X main.version=v1.0.0").
+// version is replaced at build time (-ldflags "-X main.version=v1.0.0").
 var version = "dev"
 
-// L renvoie le texte dans la langue de l'appli.
+// L returns the text in the app language.
 func L(fr, en string) string {
 	if appLang == "en" {
 		return en

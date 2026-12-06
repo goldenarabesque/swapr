@@ -15,16 +15,16 @@ import (
 	"time"
 )
 
-// Profil VALORANT d'un compte : carte de joueur, rang et niveau.
+// An account's VALORANT profile: player card, rank and level.
 //
-// Ces infos sont lues sur ton PC, dans la « présence » que VALORANT publie
-// auprès du Riot Client pendant qu'il tourne (API locale, 127.0.0.1). Aucun
-// jeton de connexion n'est utilisé. Seule l'image de la carte est
-// téléchargée, depuis media.valorant-api.com (base d'images de la communauté).
+// This info is read on your PC, from the "presence" VALORANT publishes
+// to the Riot Client while it runs (local API, 127.0.0.1). No
+// sign-in token is used. Only the card image is
+// downloaded, from media.valorant-api.com (community image service).
 
 type valProfile struct {
 	CardID string
-	Rank   int // 0 = non classé, 3 = Fer 1 … 27 = Radiant
+	Rank   int // 0 = unranked, 3 = Iron 1 … 27 = Radiant
 	Level  int
 }
 
@@ -82,10 +82,10 @@ func valorantProfileFromPresences(body []byte, puuid string) (valProfile, error)
 			return prof, nil
 		}
 	}
-	return valProfile{}, errors.New("présence VALORANT introuvable")
+	return valProfile{}, errors.New("VALORANT presence not found")
 }
 
-// findInt cherche la première valeur numérique d'une des clés, à n'importe quelle profondeur.
+// findInt looks for the first numeric value of one of the keys, at any depth.
 func findInt(v any, depth int, keys ...string) int {
 	if depth > 6 {
 		return -1
@@ -117,10 +117,10 @@ func findInt(v any, depth int, keys ...string) int {
 	return -1
 }
 
-// cardVariants : petite image carrée (avatar) et bannière large.
+// cardVariants: small square image (avatar) and wide banner.
 var cardVariants = map[string]string{"small": "smallart", "wide": "wideart"}
 
-// fetchCardImage télécharge une image de carte de joueur (remplaçable dans les tests).
+// fetchCardImage downloads a player-card image (replaceable in tests).
 var fetchCardImage = func(cardID, kind string) ([]byte, error) {
 	variant, ok := cardVariants[kind]
 	if !ok || !cardIDPattern.MatchString(cardID) {
@@ -145,7 +145,7 @@ var fetchCardImage = func(cardID, kind string) ([]byte, error) {
 	return data, nil
 }
 
-// trackerURL donne l'adresse du profil tracker.gg d'un Riot ID « Pseudo#TAG ».
+// trackerURL builds the tracker.gg profile URL for a Riot ID "Name#TAG".
 func trackerURL(riotID string) (string, bool) {
 	i := strings.LastIndex(riotID, "#")
 	if i <= 0 || i == len(riotID)-1 {

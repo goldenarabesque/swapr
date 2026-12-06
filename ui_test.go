@@ -63,20 +63,20 @@ func TestInterfaceAccesProtege(t *testing.T) {
 		t.Fatalf("mauvais jeton : %d, 403 attendu", resp.StatusCode)
 	}
 
-	// Bon jeton : cookie posé puis redirection vers l'interface.
+	// Good token: cookie set then redirect to the UI.
 	resp, err = c.Get(base + "/auth?t=jeton-secret")
 	must(t, err)
 	body := make([]byte, 4096)
 	n, _ := resp.Body.Read(body)
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body[:n]), "Swapr") {
-		t.Fatalf("interface non servie après authentification : %d", resp.StatusCode)
+		t.Fatalf("UI not served after authentication: %d", resp.StatusCode)
 	}
 	if csp := resp.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "default-src 'none'") {
 		t.Fatalf("CSP absente : %q", csp)
 	}
 
-	// Mauvais en-tête Host (attaque par « DNS rebinding »).
+	// Bad Host header ("DNS rebinding" attack).
 	req, _ := http.NewRequest(http.MethodGet, base+"/api/state", nil)
 	req.Host = "evil.example:1234"
 	resp, err = c.Do(req)
@@ -86,7 +86,7 @@ func TestInterfaceAccesProtege(t *testing.T) {
 		t.Fatalf("mauvais Host : %d, 403 attendu", resp.StatusCode)
 	}
 
-	// Actions : en-tête maison et origine obligatoires.
+	// Actions: custom header and origin required.
 	if code, _ := postJSON(t, c, base, "/api/settings", `{"launch":2}`, map[string]string{"X-Swapr": ""}); code != http.StatusForbidden {
 		t.Fatalf("POST sans X-Swapr : %d, 403 attendu", code)
 	}
@@ -113,7 +113,7 @@ func TestInterfaceParcours(t *testing.T) {
 	must(t, err)
 	resp.Body.Close()
 
-	// Session non enregistrée détectée.
+	// Unsaved session detected.
 	e.login("aaaa-1111-aaaa", "A1", "Alpha#EUW", true)
 	var st Status
 	resp, err = c.Get(base + "/api/state")
@@ -124,7 +124,7 @@ func TestInterfaceParcours(t *testing.T) {
 		t.Fatalf("état inattendu : %+v", st)
 	}
 
-	// Enregistrement.
+	// Save.
 	if code, r := postJSON(t, c, base, "/api/save", `{"name":""}`, nil); code != 200 || !strings.Contains(r.Message, "Alpha#EUW") {
 		t.Fatalf("enregistrement : %d %+v", code, r)
 	}
@@ -136,7 +136,7 @@ func TestInterfaceParcours(t *testing.T) {
 	}
 	id := st.CurrentID
 
-	// Un jeu ouvert : 409 avec la liste, puis confirmation.
+	// A game open: 409 with the list, then confirmation.
 	_, _ = postJSON(t, c, base, "/api/add", `{}`, nil)
 	e.login("bbbb-2222-bbbb", "B1", "Bravo#EUW", true)
 	_, _ = postJSON(t, c, base, "/api/save", `{"name":"Smurf"}`, nil)
@@ -152,7 +152,7 @@ func TestInterfaceParcours(t *testing.T) {
 		t.Fatal("la session de A n'est pas en place")
 	}
 
-	// Renommer, supprimer, erreurs lisibles.
+	// Rename, delete, readable errors.
 	if code, _ := postJSON(t, c, base, "/api/rename", `{"id":"`+id+`","name":"Main"}`, nil); code != 200 {
 		t.Fatalf("renommage : %d", code)
 	}
@@ -173,12 +173,12 @@ func TestFermetureDeLaFenetre(t *testing.T) {
 	must(t, err)
 	resp.Body.Close()
 
-	// Personne ne se connecte : WaitClosed rend la main avec false.
+	// Nobody connects: WaitClosed returns with false.
 	if u.WaitClosed(300*time.Millisecond, time.Second) {
 		t.Fatal("aucune fenêtre ne s'est connectée : false attendu")
 	}
 
-	// Une « fenêtre » ouvre le flux d'événements, reçoit une étape, puis se ferme.
+	// A "window" opens the event stream, receives a step, then closes.
 	ctx, cancel := context.WithCancel(context.Background())
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/events", nil)
 	stream, err := (&http.Client{Jar: c.Jar}).Do(req)
@@ -213,7 +213,7 @@ func TestFermetureDeLaFenetre(t *testing.T) {
 		t.Fatal("WaitClosed ne doit pas rendre la main tant que la fenêtre est ouverte")
 	case <-time.After(800 * time.Millisecond):
 	}
-	cancel() // la fenêtre se ferme
+	cancel() // the window closes
 	stream.Body.Close()
 	select {
 	case closed := <-done:

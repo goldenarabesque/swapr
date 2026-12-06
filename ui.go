@@ -13,12 +13,12 @@ import (
 	"time"
 )
 
-// L'interface est une page web embarquée dans le .exe et servie uniquement
-// sur 127.0.0.1. Personne d'autre que toi ne peut l'utiliser :
+// The UI is a web page embedded in the .exe and served only
+// on 127.0.0.1. Nobody but you can use it:
 //   - adresse locale uniquement, port choisi au hasard ;
-//   - jeton secret aléatoire à chaque lancement (cookie HttpOnly, SameSite=Strict) ;
-//   - en-tête Host vérifié (contre le « DNS rebinding ») ;
-//   - actions en POST avec un en-tête maison (bloque les autres sites).
+//   - a random secret token at every launch (HttpOnly cookie, SameSite=Strict);
+//   - the Host header is checked (against "DNS rebinding");
+//   - POST actions require a custom header (blocks other sites).
 
 //go:embed ui
 var uiFiles embed.FS
@@ -30,14 +30,14 @@ type sseEvent struct{ name, data string }
 type UI struct {
 	sw    *Switcher
 	token string
-	host  string // « 127.0.0.1:port »
+	host  string // "127.0.0.1:port"
 
 	mu      sync.Mutex
 	subs    map[chan sseEvent]struct{}
 	conns   int
 	ever    bool
 	static  http.Handler
-	opMutex sync.Mutex // une seule opération longue à la fois
+	opMutex sync.Mutex // only one long operation at a time
 }
 
 func newUI(sw *Switcher, token, host string) *UI {
@@ -139,8 +139,8 @@ func (u *UI) validToken(v string) bool {
 	return v != "" && subtle.ConstantTimeCompare([]byte(v), []byte(u.token)) == 1
 }
 
-// handleAuth reçoit le jeton dans l'adresse ouverte par le .exe, le range
-// dans un cookie, puis redirige vers l'interface (le jeton quitte l'adresse).
+// handleAuth receives the token from the URL opened by the .exe, stores it
+// in a cookie, then redirects to the UI (the token leaves the URL).
 func (u *UI) handleAuth(w http.ResponseWriter, r *http.Request) {
 	u.securityHeaders(w)
 	if !u.validHost(r) || r.Method != http.MethodGet || !u.validToken(r.URL.Query().Get("t")) {
@@ -239,7 +239,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// ---------- Événements en direct (et détection de la fermeture de la fenêtre) ----------
+// ---------- Live events (and window-close detection) ----------
 
 func (u *UI) handleEvents(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
@@ -292,9 +292,9 @@ func (u *UI) broadcast(name, data string) {
 	}
 }
 
-// WaitClosed attend que toutes les fenêtres soient fermées (plus aucun flux
-// d'événements pendant « grace »). Renvoie false si aucune fenêtre ne s'est
-// jamais connectée avant « firstTimeout ».
+// WaitClosed waits until all windows are closed (no event stream
+// for "grace"). Returns false if no window ever
+// connected before "firstTimeout".
 func (u *UI) WaitClosed(firstTimeout, grace time.Duration) bool {
 	start := time.Now()
 	var zeroSince time.Time

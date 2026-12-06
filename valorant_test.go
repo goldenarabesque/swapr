@@ -25,7 +25,7 @@ func presenceBody(t *testing.T, puuid string, private any) []byte {
 
 func TestPresenceVALORANT(t *testing.T) {
 	card := "9fb348bc-41a0-91ad-8a3e-818035c4e561"
-	// Ancien format : tout à plat.
+	// Old format: everything flat.
 	p, err := valorantProfileFromPresences(presenceBody(t, "moi", map[string]any{
 		"isValid": true, "playerCardId": strings.ToUpper(card), "competitiveTier": 18, "accountLevel": 142,
 	}), "moi")
@@ -33,22 +33,22 @@ func TestPresenceVALORANT(t *testing.T) {
 	if p.CardID != card || p.Rank != 18 || p.Level != 142 {
 		t.Fatalf("ancien format : %+v", p)
 	}
-	// Format récent : données du joueur regroupées.
+	// Recent format: player data grouped.
 	p, err = valorantProfileFromPresences(presenceBody(t, "moi", map[string]any{
 		"isValid": true, "playerPresenceData": map[string]any{"playerCardId": card, "competitiveTier": 24, "accountLevel": 37},
 	}), "moi")
 	must(t, err)
 	if p.CardID != card || p.Rank != 24 || p.Level != 37 {
-		t.Fatalf("format récent : %+v", p)
+		t.Fatalf("recent format: %+v", p)
 	}
-	// Valeurs fantaisistes ignorées, autres joueurs ignorés.
+	// Bogus values ignored, other players ignored.
 	p, err = valorantProfileFromPresences(presenceBody(t, "moi", map[string]any{"playerCardId": "../../evil", "competitiveTier": 99, "accountLevel": 5}), "moi")
 	must(t, err)
 	if p.CardID != "" || p.Rank != 0 || p.Level != 5 {
-		t.Fatalf("valeurs non filtrées : %+v", p)
+		t.Fatalf("values not filtered: %+v", p)
 	}
 	if _, err := valorantProfileFromPresences(presenceBody(t, "moi", map[string]any{}), "absent"); err == nil {
-		t.Fatal("une erreur était attendue pour un joueur absent")
+		t.Fatal("an error was expected for a missing player")
 	}
 }
 
@@ -65,7 +65,7 @@ func TestLienTracker(t *testing.T) {
 	}
 	for _, bad := range []string{"", "SansTag", "#EUW", "Nom#", "Nom# "} {
 		if _, ok := trackerURL(bad); ok {
-			t.Errorf("Riot ID invalide accepté : %q", bad)
+			t.Errorf("invalid Riot ID accepted: %q", bad)
 		}
 	}
 }
@@ -86,23 +86,23 @@ func TestProfilEtImagesDeCarte(t *testing.T) {
 	_, err := e.sw.SaveCurrent("", false)
 	must(t, err)
 
-	// VALORANT tourne : l'état récupère la carte, le rang, le niveau, et télécharge les images.
+	// VALORANT is running: status fetches the card, rank, level, and downloads the images.
 	e.sys.procs["valorant-win64-shipping.exe"] = true
 	st := e.sw.Status()
 	if a := st.Accounts[0]; a.CardID != card || a.Rank != 18 || a.Level != 142 || !a.Tracker {
-		t.Fatalf("profil non appliqué : %+v", a)
+		t.Fatalf("profile not applied: %+v", a)
 	}
 	for i := 0; i < 2; i++ {
 		select {
 		case <-fetched:
 		case <-time.After(3 * time.Second):
-			t.Fatal("images non téléchargées")
+			t.Fatal("images not downloaded")
 		}
 	}
 	time.Sleep(100 * time.Millisecond)
 	st = e.sw.Status()
 	if a := st.Accounts[0]; a.Avatar != "/api/card/"+card+"/small" || a.Banner != "/api/card/"+card+"/wide" {
-		t.Fatalf("images non proposées : %+v", a)
+		t.Fatalf("images not offered: %+v", a)
 	}
 
 	// L'interface sert l'image (et rien d'autre).
@@ -121,7 +121,7 @@ func TestProfilEtImagesDeCarte(t *testing.T) {
 		must(t, err)
 		resp.Body.Close()
 		if resp.StatusCode == 200 {
-			t.Fatalf("chemin accepté à tort : %s", bad)
+			t.Fatalf("path wrongly accepted: %s", bad)
 		}
 	}
 
@@ -133,12 +133,12 @@ func TestProfilEtImagesDeCarte(t *testing.T) {
 		t.Fatalf("adresse ouverte : %v", e.sys.opened)
 	}
 
-	// Le profil d'un autre compte connecté n'est jamais appliqué au mauvais compte.
+	// Another signed-in account's profile is never applied to the wrong account.
 	e.sys.ident = riotIdentity{PUUID: "zzzz-9999-zzzz"}
 	e.sys.profiles["zzzz-9999-zzzz"] = valProfile{CardID: "11111111-1111-1111-1111-111111111111", Rank: 3}
 	st = e.sw.Status()
 	if st.Accounts[0].Rank != 18 || st.Session.State != "unsaved" {
-		t.Fatalf("profil appliqué au mauvais compte : %+v / %+v", st.Accounts[0], st.Session)
+		t.Fatalf("profile applied to the wrong account: %+v / %+v", st.Accounts[0], st.Session)
 	}
 }
 
@@ -149,7 +149,7 @@ func TestRepriseAncienneVersion(t *testing.T) {
 	must(t, err)
 	a := e.accountByName("Alpha#EUW")
 
-	// Simule une session enregistrée par l'ancienne version (fichier d'ID « RiotSwitcher-ID.txt »).
+	// Simulates a session saved by the old version (ID file "RiotSwitcher-ID.txt").
 	plain, err := e.sw.store.readSession(a.ID)
 	must(t, err)
 	entries, err := decodeEntries(plain)
@@ -171,12 +171,12 @@ func TestRepriseAncienneVersion(t *testing.T) {
 	_, err = e.sw.AddNew(false)
 	must(t, err)
 	if fileExists(filepath.Join(e.riotDir, legacyIDFileName)) {
-		t.Fatal("l'ancien fichier d'ID aurait dû être mis de côté avec la session")
+		t.Fatal("the old ID file should have been set aside with the session")
 	}
 	e.login("bbbb-2222-bbbb", "B1", "Bravo#EUW", true)
 	_, err = e.sw.SwitchTo(a.ID, launchNothing, false)
 	must(t, err)
 	if e.sw.CurrentID() != a.ID || fileExists(filepath.Join(e.riotDir, legacyIDFileName)) {
-		t.Fatal("après restauration, seul le nouveau fichier d'ID doit exister")
+		t.Fatal("after restore, only the new ID file must exist")
 	}
 }

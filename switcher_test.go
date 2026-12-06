@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// ---------- Faux Windows pour tester la logique sous Linux ----------
+// ---------- Fake Windows to test the logic on Linux ----------
 
 type fakeSystem struct {
 	procs    map[string]bool
@@ -64,7 +64,7 @@ type fakeCipher struct{}
 func (fakeCipher) Encrypt(b []byte) ([]byte, error) { return append([]byte("ENC:"), b...), nil }
 func (fakeCipher) Decrypt(b []byte) ([]byte, error) {
 	if !bytes.HasPrefix(b, []byte("ENC:")) {
-		return nil, errors.New("déchiffrement impossible")
+		return nil, errors.New("decryption failed")
 	}
 	return b[4:], nil
 }
@@ -115,7 +115,7 @@ func newEnv(t *testing.T) *env {
 	return &env{t: t, riotDir: riotDir, sys: sys, sw: sw}
 }
 
-// login simule une connexion « Rester connecté » dans le Riot Client.
+// login simulates a "Stay signed in" sign-in in the Riot Client.
 func (e *env) login(puuid, ssid, riotID string, apiAvailable bool) {
 	e.t.Helper()
 	must(e.t, os.MkdirAll(filepath.Join(e.riotDir, "Data", "Cookies"), 0o755))
@@ -170,7 +170,7 @@ func must(t *testing.T, err error) {
 func TestParcoursComplet(t *testing.T) {
 	e := newEnv(t)
 
-	// 1. Compte A connecté, client ouvert : nom détecté automatiquement.
+	// 1. Account A signed in, client open: name detected automatically.
 	e.login("aaaa-1111-aaaa", "A1", "Alpha#EUW", true)
 	res, err := e.sw.SaveCurrent("", false)
 	must(t, err)
@@ -185,14 +185,14 @@ func TestParcoursComplet(t *testing.T) {
 		t.Fatalf("le client aurait dû être fermé proprement puis relancé (quits=%d, lancements=%v)", e.sys.quits, e.sys.launched)
 	}
 
-	// 2. Ajouter un compte : la session est vidée et le client rouvert.
+	// 2. Add an account: the session is cleared and the client reopened.
 	_, err = e.sw.AddNew(false)
 	must(t, err)
 	if e.diskYAML() != "" || e.sw.CurrentID() != "" {
 		t.Fatal("la session aurait dû être vidée")
 	}
 
-	// 3. Compte B, nom choisi à la main.
+	// 3. Account B, name chosen by hand.
 	e.login("bbbb-2222-bbbb", "B1", "Bravo#EUW", true)
 	_, err = e.sw.SaveCurrent("Smurf", false)
 	must(t, err)
@@ -201,7 +201,7 @@ func TestParcoursComplet(t *testing.T) {
 		t.Fatalf("2 comptes attendus, %d trouvés", len(e.sw.Accounts()))
 	}
 
-	// 4. Riot renouvelle le jeton de B, puis on bascule sur A avec VALORANT.
+	// 4. Riot refreshes B's token, then switch to A with VALORANT.
 	e.login("bbbb-2222-bbbb", "B2", "Bravo#EUW", true)
 	e.sys.launched = nil
 	res, err = e.sw.SwitchTo(a.ID, launchValorant, false)
@@ -219,7 +219,7 @@ func TestParcoursComplet(t *testing.T) {
 		t.Fatalf("message inattendu : %q", res.Message)
 	}
 
-	// 5. Déjà sur A (selon l'API) : rien n'est fermé.
+	// 5. Already on A (per the API): nothing is closed.
 	e.sys.ident = riotIdentity{PUUID: a.PUUID}
 	e.sys.hasIdent = true
 	closed := e.sys.closed
@@ -245,8 +245,8 @@ func TestNEcrasePasUnAutreCompte(t *testing.T) {
 	_, err = e.sw.SwitchTo(a.ID, launchNothing, false)
 	must(t, err)
 
-	// L'utilisateur se connecte à la main à un compte C (le fichier d'ID dit
-	// toujours A) puis ferme le client : pas d'API disponible.
+	// The user manually signs in to an account C (the ID file still
+	// says A) then closes the client: no API available.
 	e.login("cccc-3333-cccc", "C1", "", false)
 	e.sys.procs = map[string]bool{}
 	_, err = e.sw.SwitchTo(b.ID, launchNothing, false)
@@ -258,7 +258,7 @@ func TestNEcrasePasUnAutreCompte(t *testing.T) {
 	if !strings.Contains(e.diskYAML(), "SSID-B1") {
 		t.Fatal("B aurait dû être restauré")
 	}
-	// La session de C n'est pas perdue : elle est dans les copies de sécurité.
+	// C's session is not lost: it is in the backups.
 	found := false
 	files, _ := os.ReadDir(e.sw.store.backupsDir())
 	for _, f := range files {
@@ -311,7 +311,7 @@ func TestJeuOuvertSansConfirmation(t *testing.T) {
 	if e.diskYAML() != before {
 		t.Fatal("la session n'aurait pas dû changer")
 	}
-	// Avec confirmation, le jeu est fermé et le basculement a lieu.
+	// With confirmation, the game is closed and the switch happens.
 	_, err = e.sw.SwitchTo(a.ID, launchNothing, true)
 	must(t, err)
 	if e.sys.procs["valorant-win64-shipping.exe"] {
@@ -342,10 +342,10 @@ func TestSansConnexionPersistante(t *testing.T) {
 }
 
 func TestArchiveRefuseLesCheminsDangereux(t *testing.T) {
-	for _, p := range []string{"../evil.txt", "Data/Cookies/../../x", "/etc/passwd", `Data\Cookies\x`, "C:/Windows/x", "Autre/fichier", "Data/Cookies/./x"} {
+	for _, p := range []string{"../evil.txt", "Data/Cookies/../../x", "/etc/passwd", `Data\Cookies\x`, "C:/Windows/x", "Other/file", "Data/Cookies/./x"} {
 		raw := encodeEntries([]entry{{Path: p, Data: []byte("x")}})
 		if _, err := decodeEntries(raw); err == nil {
-			t.Errorf("chemin accepté à tort : %q", p)
+			t.Errorf("path wrongly accepted: %q", p)
 		}
 	}
 	ok := []entry{{Path: "Data/Cookies", Dir: true}, {Path: "Data/Cookies/Cookies", Data: []byte("c")}, {Path: idFileName, Data: []byte("0123456789abcdef")}}
@@ -379,7 +379,7 @@ func TestLockfileEtIdentite(t *testing.T) {
 	}
 	for _, bad := range []string{"", "a:b:c", "Riot Client:1:port:pw:https", "Riot Client:1:443:pw:ftp"} {
 		if _, err := parseLockfile(bad); err == nil {
-			t.Errorf("lockfile invalide accepté : %q", bad)
+			t.Errorf("invalid lockfile accepted: %q", bad)
 		}
 	}
 	cases := map[string]riotIdentity{
@@ -415,7 +415,7 @@ func TestRenommerEtSupprimer(t *testing.T) {
 	if p, _ := e.sw.store.sessionPath(a.ID); fileExists(p) {
 		t.Fatal("la session aurait dû être effacée")
 	}
-	// Rechargement depuis le disque : la liste est bien persistée.
+	// Reload from disk: the list is properly persisted.
 	st, err := openStore(e.sw.store.dir, fakeCipher{})
 	must(t, err)
 	if len(st.data.Accounts) != 0 {
@@ -467,7 +467,7 @@ func TestAPILocaleDeBoutEnBout(t *testing.T) {
 	if !quitClient(dir) || !quitCalled {
 		t.Fatal("la demande de fermeture propre n'a pas abouti")
 	}
-	// Mauvais mot de passe : aucune identité.
+	// Wrong password: no identity.
 	must(t, os.WriteFile(filepath.Join(dir, "Config", "lockfile"), []byte("Riot Client:4242:"+u.Port()+":faux:https"), 0o644))
 	if _, err := queryIdentity(dir); err == nil {
 		t.Fatal("une erreur était attendue avec un mauvais mot de passe")

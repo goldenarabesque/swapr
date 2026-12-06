@@ -91,8 +91,8 @@ func matching(names []string) []procEntry {
 	return out
 }
 
-// CloseProcesses attend que les processus se ferment d'eux-mêmes pendant
-// « grace » (après la demande de fermeture propre), puis force ceux qui restent.
+// CloseProcesses waits for the processes to close on their own during
+// "grace" (after the clean-shutdown request), then force-kills the rest.
 func (winSystem) CloseProcesses(names []string, grace time.Duration) error {
 	deadline := time.Now().Add(grace)
 	for len(matching(names)) > 0 && time.Now().Before(deadline) {
@@ -101,7 +101,7 @@ func (winSystem) CloseProcesses(names []string, grace time.Duration) error {
 	for _, p := range matching(names) {
 		h, err := syscall.OpenProcess(syscall.PROCESS_TERMINATE|syscall.SYNCHRONIZE, false, p.pid)
 		if err != nil {
-			continue // déjà fermé, ou accès refusé (vérifié juste après)
+			continue // already closed, or access denied (checked just after)
 		}
 		_ = syscall.TerminateProcess(h, 1)
 		_, _ = syscall.WaitForSingleObject(h, 10000)
@@ -117,7 +117,7 @@ func (winSystem) CloseProcesses(names []string, grace time.Duration) error {
 		sort.Strings(ns)
 		return fmt.Errorf(L("Impossible de fermer : %s.\n\nSi le Riot Client tourne en administrateur, lance aussi Swapr en administrateur.", "Could not close: %s.\n\nIf the Riot Client runs as administrator, run Swapr as administrator too."), strings.Join(ns, ", "))
 	}
-	time.Sleep(700 * time.Millisecond) // laisser Windows libérer les fichiers
+	time.Sleep(700 * time.Millisecond) // let Windows release the files
 	return nil
 }
 

@@ -12,19 +12,19 @@ import (
 	"strings"
 )
 
-// idFileName est un petit fichier déposé dans le dossier du Riot Client.
-// Il est échangé avec le reste de la session : il indique donc toujours
-// quel compte enregistré est chargé, sans rien lire dans les données de Riot.
+// idFileName is a small file placed in the Riot Client folder.
+// It is swapped with the rest of the session, so it always indicates
+// which saved account is loaded, without reading anything in Riot's data.
 const idFileName = "Swapr-ID.txt"
 
-// legacyIDFileName : nom utilisé avant le renommage (versions « Riot Switcher »).
+// legacyIDFileName: name used before the rename (old "Riot Switcher" versions).
 const legacyIDFileName = "RiotSwitcher-ID.txt"
 
-// sessionItems liste tout ce qui est échangé, relativement à
-// %LocalAppData%\Riot Games\Riot Client. Rien d'autre n'est lu ni modifié.
+// sessionItems lists everything that is swapped, relative to
+// %LocalAppData%\Riot Games\Riot Client. Nothing else is read or modified.
 var sessionItems = []string{
-	"Data/RiotGamesPrivateSettings.yaml",  // connexion « Rester connecté » (versions récentes)
-	"Data/RiotClientPrivateSettings.yaml", // même rôle (anciennes versions)
+	"Data/RiotGamesPrivateSettings.yaml",  // "Stay signed in" sign-in (recent versions)
+	"Data/RiotClientPrivateSettings.yaml", // same role (older versions)
 	"Data/Cookies",
 	"Data/Sessions",
 	"Config/RiotClientSettings.yaml",
@@ -32,13 +32,13 @@ var sessionItems = []string{
 	legacyIDFileName,
 }
 
-// loginFiles contiennent la connexion elle-même.
+// loginFiles contain the sign-in itself.
 var loginFiles = []string{
 	"Data/RiotGamesPrivateSettings.yaml",
 	"Data/RiotClientPrivateSettings.yaml",
 }
 
-// entry est un fichier (ou dossier) de session, chemin relatif avec des « / ».
+// entry is a session file (or folder), relative path using "/".
 type entry struct {
 	Path string
 	Dir  bool
@@ -55,7 +55,7 @@ func (badArchiveError) Error() string {
 
 var errBadArchive error = badArchiveError{}
 
-// collectSession lit la session actuelle du Riot Client.
+// collectSession reads the Riot Client's current session.
 func collectSession(base string) ([]entry, error) {
 	var out []entry
 	for _, item := range sessionItems {
@@ -92,7 +92,7 @@ func collectSession(base string) ([]entry, error) {
 				return nil
 			}
 			if !d.Type().IsRegular() {
-				return nil // liens symboliques et autres : ignorés
+				return nil // symlinks and the like: ignored
 			}
 			data, err := os.ReadFile(p)
 			if err != nil {
@@ -108,7 +108,7 @@ func collectSession(base string) ([]entry, error) {
 	return out, nil
 }
 
-// encodeEntries emballe une session dans un seul bloc (avant chiffrement).
+// encodeEntries packs a session into a single block (before encryption).
 func encodeEntries(entries []entry) []byte {
 	var b bytes.Buffer
 	b.WriteString(archiveMagic)
@@ -127,8 +127,8 @@ func encodeEntries(entries []entry) []byte {
 	return b.Bytes()
 }
 
-// decodeEntries déballe et vérifie une session. Aucun chemin en dehors de
-// sessionItems n'est accepté : une sauvegarde modifiée ne peut rien écrire ailleurs.
+// decodeEntries unpacks and verifies a session. No path outside
+// sessionItems is accepted: a tampered backup can't write anywhere else.
 func decodeEntries(data []byte) ([]entry, error) {
 	r := bytes.NewReader(data)
 	magic := make([]byte, len(archiveMagic))
@@ -190,7 +190,7 @@ func allowedPath(p string) bool {
 	return false
 }
 
-// writeEntries remet une session en place.
+// writeEntries puts a session back in place.
 func writeEntries(base string, entries []entry) error {
 	for _, e := range entries {
 		full := filepath.Join(base, filepath.FromSlash(e.Path))
@@ -210,7 +210,7 @@ func writeEntries(base string, entries []entry) error {
 	return nil
 }
 
-// clearSession efface la session actuelle (et seulement elle).
+// clearSession clears the current session (and only it).
 func clearSession(base string) error {
 	var errs []error
 	for _, item := range sessionItems {
@@ -221,7 +221,7 @@ func clearSession(base string) error {
 	return errors.Join(errs...)
 }
 
-// entriesWithID remplace le fichier d'ID de la session par celui du compte donné.
+// entriesWithID replaces the session's ID file with the given account's.
 func entriesWithID(entries []entry, id string) []entry {
 	out := make([]entry, 0, len(entries)+1)
 	for _, e := range entries {
@@ -267,10 +267,10 @@ func loginTexts(entries []entry) []string {
 	return out
 }
 
-// hasLogin : la session contient-elle un fichier de connexion ?
+// hasLogin: does the session contain a sign-in file?
 func hasLogin(entries []entry) bool { return len(loginTexts(entries)) > 0 }
 
-// staySignedIn : un jeton « ssid » (connexion persistante) est-il présent ?
+// staySignedIn: is an "ssid" token (persistent sign-in) present?
 func staySignedIn(entries []entry) bool {
 	for _, t := range loginTexts(entries) {
 		if strings.Contains(t, "ssid") {
@@ -280,8 +280,8 @@ func staySignedIn(entries []entry) bool {
 	return false
 }
 
-// puuidFromEntries cherche l'identifiant du joueur (cookie « sub ») dans les
-// fichiers de connexion. Best effort : renvoie "" si le format a changé.
+// puuidFromEntries looks for the player ID (cookie "sub") in the
+// sign-in files. Best effort: returns "" if the format changed.
 func puuidFromEntries(entries []entry) string {
 	for _, t := range loginTexts(entries) {
 		if id := puuidFromYAML(t); id != "" {
@@ -298,8 +298,8 @@ func puuidFromYAML(text string) string {
 		if !ok || k != "name" || v != "sub" {
 			continue
 		}
-		// Les champs d'un même cookie sont voisins : on cherche « value »
-		// sans dépasser le « name » du cookie suivant ou précédent.
+		// A cookie's fields are adjacent: look for "value"
+		// without passing the "name" of the next or previous cookie.
 		for j := i + 1; j < len(lines) && j <= i+10; j++ {
 			k2, v2, ok2 := yamlKV(lines[j])
 			if !ok2 {

@@ -9,11 +9,11 @@ import (
 	"unsafe"
 )
 
-// dpapiCipher chiffre les sessions avec DPAPI : seule ta session Windows (sur
-// ce PC) peut les déchiffrer. Un fichier .bin copié ailleurs est inutilisable.
+// dpapiCipher encrypts sessions with DPAPI: only your Windows session (on
+// this PC) can decrypt them. A .bin file copied elsewhere is useless.
 type dpapiCipher struct{}
 
-// Ne jamais changer cette valeur : les sessions déjà enregistrées deviendraient illisibles.
+// Never change this value: already-saved sessions would become unreadable.
 var dpapiEntropy = []byte("RiotSwitcher/sessions/v1")
 
 func (dpapiCipher) Encrypt(plain []byte) ([]byte, error) { return dpapi(procCryptProtectData, plain) }

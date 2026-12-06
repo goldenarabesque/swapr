@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// Account est un compte enregistré. Aucun mot de passe n'est jamais stocké :
-// seulement un nom, l'identifiant Riot et la session chiffrée (fichier à part).
+// Account is a saved account. No password is ever stored:
+// only a name, the Riot ID and the encrypted session (separate file).
 type Account struct {
 	ID      string    `json:"id"`
 	Name    string    `json:"name"`
@@ -23,7 +23,7 @@ type Account struct {
 	RiotID  string    `json:"riotId,omitempty"`
 	SavedAt time.Time `json:"savedAt"`
 
-	// Profil VALORANT, mis à jour quand le compte joue (voir valorant.go).
+	// VALORANT profile, updated when the account plays (see valorant.go).
 	CardID  string    `json:"cardId,omitempty"`
 	Rank    int       `json:"rank,omitempty"`
 	Level   int       `json:"level,omitempty"`
@@ -37,18 +37,18 @@ type storeData struct {
 	ClientPath string    `json:"clientPath,omitempty"`
 }
 
-// Cipher chiffre les sessions. Sous Windows : DPAPI, lié à ta session Windows.
+// Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.
 type Cipher interface {
 	Encrypt([]byte) ([]byte, error)
 	Decrypt([]byte) ([]byte, error)
 }
 
-// Store range tout dans %AppData%\Swapr :
+// Store keeps everything in %AppData%\Swapr:
 //
-//	comptes.json         noms des comptes et réglages (rien de secret)
-//	sessions\<id>.bin    session de chaque compte, chiffrée
-//	sauvegardes\*.bin    copies de sécurité automatiques, chiffrées (les 10 dernières)
-//	cartes\*.png         images des cartes de joueur VALORANT (en cache)
+//	comptes.json         account names and settings (nothing secret)
+//	sessions\<id>.bin    each account's session, encrypted
+//	sauvegardes\*.bin    automatic backups, encrypted (last 10)
+//	cartes\*.png         VALORANT player-card images (cached)
 type Store struct {
 	dir    string
 	cipher Cipher
@@ -140,7 +140,7 @@ func (s *Store) deleteSession(id string) error {
 	return nil
 }
 
-// writeBackup garde une copie chiffrée de la session avant toute modification.
+// writeBackup keeps an encrypted copy of the session before any change.
 func (s *Store) writeBackup(plain []byte) error {
 	enc, err := s.cipher.Encrypt(plain)
 	if err != nil {

@@ -20,17 +20,17 @@ const (
 	launchNothing
 )
 
-// Choix « après le changement » (les libellés sont dans l'interface).
+// "Open after switching" choice (the labels live in the UI).
 var launchLabels = []string{"client", "valorant", "league", "rien"}
 
-// Riot Client et client League (hors partie) : fermés sans demander.
+// Riot Client and League client (outside a game): closed without asking.
 var clientProcesses = []string{
 	"riotclientservices.exe", "riot client.exe", "riotclientux.exe", "riotclientuxrender.exe", "riotclientcrashhandler.exe",
 	"leagueclient.exe", "leagueclientux.exe", "leagueclientuxrender.exe",
 }
 
-// Jeux : fermés seulement après confirmation.
-// Vanguard (vgc.exe, vgtray.exe, vgk) n'est JAMAIS touché.
+// Games: closed only after confirmation.
+// Vanguard (vgc.exe, vgtray.exe, vgk) is NEVER touched.
 var gameProcesses = map[string]string{
 	"valorant-win64-shipping.exe": "VALORANT",
 	"valorant.exe":                "VALORANT",
@@ -40,14 +40,14 @@ var gameProcesses = map[string]string{
 
 const clientExeName = "RiotClientServices.exe"
 
-// System regroupe ce qui touche à Windows (processus, lancement, API locale).
+// System groups everything Windows-related (processes, launching, local API).
 type System interface {
 	Processes() ([]string, error) // noms en minuscules
 	ProcessPath(name string) string
 	CloseProcesses(names []string, grace time.Duration) error
 	Launch(exe string, args []string) error
 	Identity(riotDir string) (riotIdentity, bool)
-	QuitClient(riotDir string) bool // true si le client a accepté de se fermer
+	QuitClient(riotDir string) bool // true if the client agreed to close
 	ValorantProfile(riotDir, puuid string) (valProfile, bool)
 	OpenURL(url string) error
 }
@@ -62,9 +62,9 @@ type Switcher struct {
 	riotDir  string
 	store    *Store
 	sys      System
-	progress func(string) // étapes affichées pendant une opération
-	changed  func()       // prévient l'interface qu'il faut se rafraîchir
-	fetching sync.Map     // images de cartes en cours de téléchargement
+	progress func(string) // steps shown during an operation
+	changed  func()       // tells the UI it needs to refresh
+	fetching sync.Map     // player-card images currently downloading
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -75,21 +75,21 @@ func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, err
 	return &Switcher{riotDir: riotDir, store: st, sys: sys}, nil
 }
 
-// GamesRunningError : un jeu est ouvert et la fermeture n'a pas été acceptée.
+// GamesRunningError: a game is open and closing it was not accepted.
 type GamesRunningError struct{ Games []string }
 
 func (e *GamesRunningError) Error() string {
 	return fmt.Sprintf(L("%s est ouvert : ferme-le d'abord.", "%s is open: close it first."), strings.Join(e.Games, L(" et ", " and ")))
 }
 
-// SetProgress reçoit les étapes des opérations en cours (pour l'interface).
+// SetProgress receives the steps of ongoing operations (for the UI).
 func (s *Switcher) SetProgress(f func(string)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.progress = f
 }
 
-// SetChanged est appelée quand des infos changent en arrière-plan (images téléchargées…).
+// SetChanged is called when info changes in the background (images downloaded, …).
 func (s *Switcher) SetChanged(f func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -102,7 +102,7 @@ func (s *Switcher) step(msg string) {
 	}
 }
 
-// ---------- Lecture (pour l'interface) ----------
+// ---------- Reads (for the UI) ----------
 
 func (s *Switcher) sortedAccounts() []Account {
 	out := append([]Account(nil), s.store.data.Accounts...)
@@ -116,19 +116,19 @@ func (s *Switcher) Accounts() []Account {
 	return s.sortedAccounts()
 }
 
-// SessionInfo décrit la session chargée dans le Riot Client.
+// SessionInfo describes the session loaded in the Riot Client.
 type SessionInfo struct {
 	State     string `json:"state"` // "saved", "unsaved" ou "none"
 	AccountID string `json:"accountId,omitempty"`
 	RiotID    string `json:"riotId,omitempty"`
 }
 
-// AccountView : un compte tel que l'interface l'affiche.
+// AccountView: an account as the UI shows it.
 type AccountView struct {
 	Account
-	Avatar  string `json:"avatar,omitempty"`  // image carrée de la carte de joueur
-	Banner  string `json:"banner,omitempty"`  // bannière large
-	Tracker bool   `json:"tracker,omitempty"` // un profil tracker.gg peut être ouvert
+	Avatar  string `json:"avatar,omitempty"`  // square player-card image
+	Banner  string `json:"banner,omitempty"`  // wide banner
+	Tracker bool   `json:"tracker,omitempty"` // a tracker.gg profile can be opened
 }
 
 type Status struct {
@@ -165,7 +165,7 @@ func riotIDOf(a Account) string {
 	return ""
 }
 
-// Status résume tout ce que l'interface affiche.
+// Status sums up everything the UI shows.
 func (s *Switcher) Status() Status {
 	procs, _ := s.sys.Processes()
 	running := anyRunning(procs, "riotclientservices.exe")
@@ -192,7 +192,7 @@ func (s *Switcher) Status() Status {
 	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version}
 	idx := -1
 	if has && ident.PUUID != "" {
-		// Le client est ouvert et connecté : il fait foi.
+		// The client is open and signed in: it is authoritative.
 		idx = s.store.indexByPUUID(ident.PUUID)
 		if j := s.store.indexByID(diskID); idx < 0 && j >= 0 && s.store.data.Accounts[j].PUUID == "" {
 			idx = j
@@ -220,8 +220,8 @@ func (s *Switcher) Status() Status {
 	return st
 }
 
-// applyProfile enregistre la carte, le rang et le niveau d'un compte, et
-// lance le téléchargement des images de la carte si besoin.
+// applyProfile records an account's card, rank and level, and
+// starts downloading the card images if needed.
 func (s *Switcher) applyProfile(idx int, prof valProfile) {
 	a := &s.store.data.Accounts[idx]
 	if prof.CardID != "" && prof.CardID != a.CardID {
@@ -259,13 +259,13 @@ func (s *Switcher) ensureCardImages(cardID string) {
 	}
 }
 
-// CardImage renvoie le chemin d'une image de carte déjà téléchargée.
+// CardImage returns the path of an already-downloaded card image.
 func (s *Switcher) CardImage(cardID, kind string) (string, bool) {
 	p, ok := s.store.cardPath(cardID, kind)
 	return p, ok && fileExists(p)
 }
 
-// OpenTracker ouvre le profil tracker.gg du compte dans le navigateur.
+// OpenTracker opens the account's tracker.gg profile in the browser.
 func (s *Switcher) OpenTracker(id string) error {
 	s.mu.Lock()
 	i := s.store.indexByID(id)
@@ -284,7 +284,7 @@ func (s *Switcher) OpenTracker(id string) error {
 	return s.sys.OpenURL(u)
 }
 
-// OpenClient ouvre (ou ramène au premier plan) le Riot Client.
+// OpenClient opens (or brings to the front) the Riot Client.
 func (s *Switcher) OpenClient() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -300,7 +300,7 @@ func (s *Switcher) Account(id string) (Account, bool) {
 	return Account{}, false
 }
 
-// CurrentID : compte enregistré actuellement chargé dans le Riot Client.
+// CurrentID: saved account currently loaded in the Riot Client.
 func (s *Switcher) CurrentID() string { return readCurrentID(s.riotDir) }
 
 func (s *Switcher) LaunchOption() int {
@@ -341,7 +341,7 @@ func (s *Switcher) RunningGames() []string {
 	return games
 }
 
-// ---------- Gestion de la liste ----------
+// ---------- List management ----------
 
 func cleanName(name string) (string, error) {
 	name = strings.TrimSpace(strings.ReplaceAll(name, "\x00", ""))
@@ -383,10 +383,10 @@ func (s *Switcher) Delete(id string) error {
 	return s.store.save()
 }
 
-// ---------- Opérations (lancées hors du fil de l'interface) ----------
+// ---------- Operations (run off the UI thread) ----------
 
-// SaveCurrent enregistre le compte connecté. S'il est déjà enregistré, sa
-// session est mise à jour (et il est renommé si un nom est donné).
+// SaveCurrent saves the signed-in account. If it is already saved, its
+// session is updated (and it is renamed if a name is given).
 func (s *Switcher) SaveCurrent(name string, closeGames bool) (Result, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -493,8 +493,8 @@ func (s *Switcher) SaveCurrent(name string, closeGames bool) (Result, error) {
 	return res, nil
 }
 
-// AddNew met la session actuelle de côté et rouvre le Riot Client sur
-// l'écran de connexion, pour se connecter à un autre compte.
+// AddNew sets the current session aside and reopens the Riot Client on
+// the sign-in screen, to sign in to another account.
 func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -521,7 +521,7 @@ func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 	return Result{Message: L("Connecte-toi en cochant « Rester connecté », puis clique sur Enregistrer.", "Sign in with “Stay signed in” checked, then click Save.")}, nil
 }
 
-// SwitchTo bascule sur un compte enregistré.
+// SwitchTo switches to a saved account.
 func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -533,7 +533,7 @@ func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, err
 	target := s.store.data.Accounts[ti]
 	s.step(L("Vérification de la session…", "Checking the session…"))
 
-	// On lit et vérifie la session cible AVANT de toucher à quoi que ce soit.
+	// Read and verify the target session BEFORE touching anything.
 	plain, err := s.store.readSession(target.ID)
 	if err != nil {
 		return Result{}, fmt.Errorf(L("Impossible de lire la session de « %s » : %w\n\nBascule sur ce compte à la main, puis réenregistre-le.", "Could not read the session of “%s”: %w\n\nSwitch to this account manually, then save it again."), target.Name, err)
@@ -564,8 +564,8 @@ func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, err
 		return Result{}, err
 	}
 
-	// Si la session sur le disque est déjà celle de la cible (et persistante),
-	// elle est plus récente que la sauvegarde : on la laisse en place.
+	// If the session on disk is already the target's (and persistent),
+	// it is newer than the backup: leave it in place.
 	if curIdx != ti || !staySignedIn(snapshot) {
 		s.step(fmt.Sprintf(L("Chargement de « %s »…", "Loading “%s”…"), target.Name))
 		if err := clearSession(s.riotDir); err != nil {
@@ -588,7 +588,7 @@ func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, err
 	return Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}, nil
 }
 
-// ---------- Outils internes (appelés avec s.mu verrouillé) ----------
+// ---------- Internal helpers (called with s.mu locked) ----------
 
 func (s *Switcher) identity(procs []string) (riotIdentity, bool) {
 	if !anyRunning(procs, "riotclientservices.exe") {
@@ -597,7 +597,7 @@ func (s *Switcher) identity(procs []string) (riotIdentity, bool) {
 	return s.sys.Identity(s.riotDir)
 }
 
-// closeAll ferme le Riot Client (proprement si possible) et, si autorisé, les jeux.
+// closeAll closes the Riot Client (cleanly if possible) and, if allowed, the games.
 func (s *Switcher) closeAll(procs []string, closeGames bool) error {
 	var games []string
 	for _, p := range procs {
@@ -619,8 +619,8 @@ func (s *Switcher) closeAll(procs []string, closeGames bool) error {
 		}
 	}
 	grace := time.Duration(0)
-	// Fermeture propre d'abord (le client écrit alors ses jetons à jour sur
-	// le disque), puis fermeture forcée de ce qui reste.
+	// Clean shutdown first (the client then writes its up-to-date tokens to
+	// disk), then force-closes whatever remains.
 	if anyRunning(procs, "riotclientservices.exe") && s.sys.QuitClient(s.riotDir) {
 		grace = 5 * time.Second
 	}
@@ -630,9 +630,9 @@ func (s *Switcher) closeAll(procs []string, closeGames bool) error {
 	return nil
 }
 
-// identify trouve quel compte enregistré correspond à la session actuelle.
-// Priorité au PUUID (API locale, sinon fichiers de connexion) ; le fichier
-// d'ID ne sert que s'il ne contredit pas le PUUID. Renvoie aussi le PUUID trouvé.
+// identify finds which saved account matches the current session.
+// PUUID takes priority (local API, else the sign-in files); the ID
+// file is used only if it doesn't contradict the PUUID. Also returns the PUUID found.
 func (s *Switcher) identify(entries []entry, ident riotIdentity, has bool) (int, string) {
 	puuid := ""
 	if has {
@@ -654,9 +654,9 @@ func (s *Switcher) identify(entries []entry, ident riotIdentity, has bool) (int,
 	return s.store.indexByID(diskID), ""
 }
 
-// snapshotCurrent fait une copie de sécurité de la session actuelle et, si
-// elle appartient à un compte enregistré, met à jour la session de ce compte
-// (Riot renouvelle ses jetons : on garde toujours la version la plus récente).
+// snapshotCurrent makes a backup of the current session and, if
+// it belongs to a saved account, updates that account's session
+// (Riot refreshes its tokens: always keep the most recent version).
 func (s *Switcher) snapshotCurrent(ident riotIdentity, has bool) ([]entry, int, error) {
 	entries, err := collectSession(s.riotDir)
 	if err != nil {
@@ -669,8 +669,8 @@ func (s *Switcher) snapshotCurrent(ident riotIdentity, has bool) ([]entry, int, 
 		return nil, -1, fmt.Errorf(L("copie de sécurité impossible : %w", "could not make a backup: %w"), err)
 	}
 	idx, puuid := s.identify(entries, ident, has)
-	// On ne met à jour que si la session est bien une connexion persistante :
-	// sinon on écraserait une bonne sauvegarde par une session inutilisable.
+	// Only update if the session really is a persistent sign-in:
+	// otherwise we'd overwrite a good backup with an unusable session.
 	if idx >= 0 && hasLogin(entries) && staySignedIn(entries) {
 		a := &s.store.data.Accounts[idx]
 		if err := s.store.writeSession(a.ID, encodeEntries(entriesWithID(entries, a.ID))); err != nil {
@@ -719,8 +719,8 @@ func (s *Switcher) rememberClientPath(p string) {
 	_ = s.store.save()
 }
 
-// clientExe trouve RiotClientServices.exe : emplacement retenu, puis
-// RiotClientInstalls.json (écrit par l'installeur de Riot), puis le chemin par défaut.
+// clientExe finds RiotClientServices.exe: remembered location, then
+// RiotClientInstalls.json (written by Riot's installer), then the default path.
 func (s *Switcher) clientExe() string {
 	if p := s.store.data.ClientPath; p != "" && strings.EqualFold(filepath.Base(p), clientExeName) && fileExists(p) {
 		return p

@@ -18,10 +18,10 @@ import (
 )
 
 // Fonctionnement :
-//  1. le .exe démarre le moteur et un petit serveur sur 127.0.0.1 (port au hasard, jeton secret) ;
-//  2. il ouvre l'interface dans une fenêtre d'application Microsoft Edge (sans barre
-//     d'adresse, avec un profil à part dans %LocalAppData%\Swapr\Window) ;
-//  3. quand tu fermes la fenêtre, le .exe se ferme aussi.
+//  1. the .exe starts the engine and a small server on 127.0.0.1 (random port, secret token);
+//  2. it opens the UI in a Microsoft Edge app window (no address
+//     bar, with a separate profile in %LocalAppData%\Swapr\Window);
+//  3. when you close the window, the .exe exits too.
 
 func main() {
 	if procSetDefaultDllDirectories.Find() == nil {
@@ -36,7 +36,7 @@ func main() {
 		return
 	}
 	storeDir := filepath.Join(cfg, "Swapr")
-	// Reprise des données de l'ancienne version (« Riot Switcher »).
+	// Migrate data from the old version ("Riot Switcher").
 	if _, err := os.Stat(storeDir); os.IsNotExist(err) {
 		if st, err := os.Stat(filepath.Join(cfg, "RiotSwitcher")); err == nil && st.IsDir() {
 			_ = os.Rename(filepath.Join(cfg, "RiotSwitcher"), storeDir)
@@ -52,7 +52,7 @@ func main() {
 		local = filepath.Join(home, "AppData", "Local")
 	}
 
-	// Une seule instance : si l'appli tourne déjà, on rouvre juste sa fenêtre.
+	// Single instance: if the app is already running, just reopen its window.
 	_, _, mutexErr := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(u16(`Local\Swapr-instance-unique`))))
 	if errors.Is(mutexErr, syscall.ERROR_ALREADY_EXISTS) {
 		if b, err := os.ReadFile(filepath.Join(storeDir, "instance.txt")); err == nil {
@@ -104,16 +104,16 @@ func main() {
 			"The Swapr window did not open.\n\nCheck that Microsoft Edge is installed, then start the app again."), mbIconWarning)
 	}
 
-	// Laisser finir une opération en cours (un basculement, par exemple) avant de quitter.
+	// Let an ongoing operation (a switch, say) finish before quitting.
 	sw.mu.Lock()
 	_ = srv.Close()
 	if window != nil {
-		_ = window.Kill() // seulement le processus Edge lancé par nous, avec notre profil à part
+		_ = window.Kill() // only the Edge process we launched, with our separate profile
 	}
 }
 
-// openWindow ouvre l'interface en mode « application » (Edge, sinon Chrome),
-// et en dernier recours dans le navigateur par défaut.
+// openWindow opens the UI in "app" mode (Edge, else Chrome),
+// and, as a last resort, in the default browser.
 func openWindow(url, local string) (*os.Process, error) {
 	for _, exe := range browserCandidates() {
 		if !fileExists(exe) {
@@ -167,7 +167,7 @@ func browserCandidates() []string {
 	return out
 }
 
-// registryAppPath lit HKLM\…\App Paths\<nom> (emplacement déclaré par l'installeur).
+// registryAppPath reads HKLM\…\App Paths\<name> (location declared by the installer).
 func registryAppPath(name string) string {
 	var k syscall.Handle
 	if syscall.RegOpenKeyEx(syscall.HKEY_LOCAL_MACHINE, u16(`SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\`+name), 0, syscall.KEY_READ, &k) != nil {
@@ -187,7 +187,7 @@ func registryAppPath(name string) string {
 	return p
 }
 
-// windowsLanguage : français si Windows est en français, anglais sinon.
+// windowsLanguage: French if Windows is in French, English otherwise.
 func windowsLanguage() string {
 	if procGetUserDefaultUILanguage.Find() == nil {
 		id, _, _ := procGetUserDefaultUILanguage.Call()
@@ -199,10 +199,10 @@ func windowsLanguage() string {
 	return "fr"
 }
 
-// openURL ouvre une adresse https dans le navigateur par défaut.
+// openURL opens an https URL in the default browser.
 func openURL(url string) error {
 	if !strings.HasPrefix(url, "https://") {
-		return errors.New("adresse refusée")
+		return errors.New("address refused")
 	}
 	r, _, _ := procShellExecuteW.Call(0, uintptr(unsafe.Pointer(u16("open"))), uintptr(unsafe.Pointer(u16(url))), 0, 0, swShowNormal)
 	if r <= 32 {

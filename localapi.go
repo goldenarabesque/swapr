@@ -15,33 +15,33 @@ import (
 	"time"
 )
 
-// API locale du Riot Client : elle tourne sur 127.0.0.1 quand le client est
-// ouvert. On s'en sert seulement pour savoir QUI est connecté (Riot ID et
-// PUUID) et pour demander au client de se fermer proprement. Rien ne sort
+// Riot Client local API: it runs on 127.0.0.1 when the client is
+// open. We only use it to know WHO is signed in (Riot ID and
+// PUUID) and to ask the client to close cleanly. Nothing leaves
 // de ta machine.
 
 type riotIdentity struct {
 	PUUID  string
-	RiotID string // « Pseudo#TAG »
+	RiotID string // "Name#TAG"
 }
 
 type lockInfo struct {
 	Port, Password, Protocol string
 }
 
-// parseLockfile lit Config\lockfile : « nom:pid:port:motdepasse:protocole ».
+// parseLockfile reads Config\lockfile: "name:pid:port:password:protocol".
 func parseLockfile(s string) (lockInfo, error) {
 	parts := strings.Split(strings.TrimSpace(s), ":")
 	if len(parts) < 5 {
-		return lockInfo{}, errors.New("lockfile invalide")
+		return lockInfo{}, errors.New("invalid lockfile")
 	}
 	n := len(parts)
 	li := lockInfo{Port: parts[n-3], Password: parts[n-2], Protocol: parts[n-1]}
 	if p, err := strconv.Atoi(li.Port); err != nil || p <= 0 || p > 65535 || li.Password == "" {
-		return lockInfo{}, errors.New("lockfile invalide")
+		return lockInfo{}, errors.New("invalid lockfile")
 	}
 	if li.Protocol != "https" && li.Protocol != "http" {
-		return lockInfo{}, errors.New("lockfile invalide")
+		return lockInfo{}, errors.New("invalid lockfile")
 	}
 	return li, nil
 }
@@ -58,9 +58,9 @@ func localRequest(riotDir, method, endpoint string) ([]byte, error) {
 	client := &http.Client{
 		Timeout: 3 * time.Second,
 		Transport: &http.Transport{
-			Proxy: nil, // jamais de proxy : la requête reste sur cette machine
-			// Le Riot Client utilise un certificat local auto-signé ; on ne
-			// parle qu'à 127.0.0.1, donc pas de vérification de certificat.
+			Proxy: nil, // never a proxy: the request stays on this machine
+			// The Riot Client uses a local self-signed certificate; we only
+			// talk to 127.0.0.1, so no certificate verification.
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		},
 	}
@@ -85,7 +85,7 @@ func localRequest(riotDir, method, endpoint string) ([]byte, error) {
 	return body, nil
 }
 
-// queryIdentity demande au Riot Client ouvert quel compte est connecté.
+// queryIdentity asks the open Riot Client which account is signed in.
 func queryIdentity(riotDir string) (riotIdentity, error) {
 	var lastErr error
 	for _, ep := range []string{"/chat/v1/session", "/riot-client-auth/v1/userinfo", "/rso-auth/v1/authorization/userinfo"} {
@@ -99,13 +99,13 @@ func queryIdentity(riotDir string) (riotIdentity, error) {
 		}
 	}
 	if lastErr == nil {
-		lastErr = errors.New("aucun compte connecté")
+		lastErr = errors.New("no account signed in")
 	}
 	return riotIdentity{}, lastErr
 }
 
-// quitClient demande au Riot Client de se fermer proprement (il enregistre
-// alors ses jetons sur le disque). Si ça échoue, le client sera fermé de force.
+// quitClient asks the Riot Client to close cleanly (it saves
+// its tokens to disk then). If it fails, the client will be force-closed.
 func quitClient(riotDir string) bool {
 	_, err := localRequest(riotDir, http.MethodPost, "/process-control/v1/process/quit")
 	return err == nil
@@ -128,8 +128,8 @@ func identityFromJSON(body []byte) riotIdentity {
 	return id
 }
 
-// findString cherche la première valeur texte d'une des clés, à n'importe
-// quelle profondeur (y compris dans du JSON encodé dans une chaîne).
+// findString looks for the first text value of one of the keys, at any
+// depth (including JSON encoded inside a string).
 func findString(v any, depth int, keys ...string) string {
 	if depth > 6 {
 		return ""

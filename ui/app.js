@@ -1,6 +1,6 @@
 "use strict";
 
-// ---------- Textes (français / anglais) ----------
+// ---------- Texts (French / English) ----------
 
 const TEXTS = {
   fr: {
@@ -185,7 +185,7 @@ function applyStaticTexts() {
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
-// h("div.card.current", { text, onclick, style, …attributs }, …enfants)
+// h("div.card.current", { text, onclick, style, …attributes }, …children)
 function h(tag, props = {}, ...children) {
   const [name, ...classes] = tag.split(".");
   const el = document.createElement(name || "div");
@@ -204,7 +204,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-// [« avant », « en gras », « après »] → nœuds
+// ["before", "bold", "after"] → nodes
 const rich = ([a, b, c]) => h("span", {}, a, h("b", { text: b }), c);
 const stepsList = (items) => h("ol.steps", {}, items.map((x) => h("li", {}, rich(x))));
 
@@ -258,14 +258,14 @@ function avatar(name, src) {
   return el;
 }
 
-// « Pseudo#TAG » → le #TAG en retrait.
+// "Name#TAG" → the #TAG de-emphasized.
 function nameNode(tag, text) {
   const i = text.lastIndexOf("#");
   if (i <= 0 || i === text.length - 1) return h(tag, { text });
   return h(tag, {}, text.slice(0, i), h("span.tagline", { text: text.slice(i) }));
 }
 
-// Rang VALORANT (0 = non classé, 3 = Fer 1 … 27 = Radiant).
+// VALORANT rank (0 = unranked, 3 = Iron 1 … 27 = Radiant).
 const RANK_CLASSES = ["unranked", "iron", "bronze", "silver", "gold", "platinum", "diamond", "ascendant", "immortal", "radiant"];
 function rankBadge(tier) {
   if (!tier || tier < 3) return null;
@@ -288,7 +288,7 @@ function ago(iso) {
   return new Date(time).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// ---------- Échanges avec le .exe ----------
+// ---------- Exchanges with the .exe ----------
 
 async function api(path, body) {
   const opt = body === undefined
@@ -301,7 +301,7 @@ async function api(path, body) {
     throw new Error(t("noResponse"));
   }
   let data = {};
-  try { data = await r.json(); } catch { /* réponse vide */ }
+  try { data = await r.json(); } catch { /* empty response */ }
   if (!r.ok) {
     const e = new Error(data.error || t("error", r.status));
     e.code = data.code;
@@ -322,7 +322,7 @@ async function load() {
       applyStaticTexts();
     }
     render();
-  } catch { /* l'écran « connexion perdue » s'en charge */ }
+  } catch { /* the "connection lost" screen handles it */ }
 }
 
 function render() {
@@ -478,7 +478,7 @@ document.addEventListener("pointerdown", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 $("#main").addEventListener("scroll", closeMenu, { passive: true });
 
-// ---------- Fenêtres de dialogue ----------
+// ---------- Dialogs ----------
 
 function dialog({ ic = "info", tone = "", title, body, node, input, confirm = t("ok"), cancel = t("cancel"), danger = false, alert = false }) {
   return new Promise((resolve) => {
@@ -529,7 +529,7 @@ function toast(message, kind = "ok") {
   setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, kind === "ok" ? 3400 : 6000);
 }
 
-// ---------- Opérations longues ----------
+// ---------- Long operations ----------
 
 function showBusy(title) {
   $("#busy-title").textContent = title;
@@ -649,7 +649,7 @@ function showHelp() {
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
 }
 
-// ---------- Choix de ce qui s'ouvre ----------
+// ---------- Choice of what opens ----------
 
 function renderLaunch() {
   for (const b of document.querySelectorAll("#launch button")) {
@@ -675,7 +675,7 @@ for (const b of document.querySelectorAll("#launch button")) {
   });
 }
 
-// ---------- Démarrage ----------
+// ---------- Startup ----------
 
 applyStaticTexts();
 $("#add-btn").addEventListener("click", addAccount);
