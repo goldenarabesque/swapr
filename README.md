@@ -5,7 +5,12 @@
 🇫🇷 [Version française](LISEZMOI.md)
 
 <p align="center">
-  <img src="docs/screenshot-en.png" alt="Swapr: active session with player card, rank and level, and the list of saved accounts" width="420">
+  <img src="docs/demo-en.gif" alt="Switching account in Swapr: one click, the Riot Client closes, and the next account is ready" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-en.png" alt="Swapr: active session with player card, rank and level, and the list of saved accounts" width="260">
+  <img src="docs/empty-en.png" alt="Swapr on first launch: no accounts yet, with the steps to save one" width="260">
 </p>
 
 ## Features

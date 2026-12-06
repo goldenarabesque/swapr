@@ -5,7 +5,12 @@
 🇬🇧 [English version](README.md)
 
 <p align="center">
-  <img src="docs/screenshot-fr.png" alt="Swapr : session active avec carte de joueur, rang et niveau, et liste des comptes enregistrés" width="420">
+  <img src="docs/demo-fr.gif" alt="Changement de compte dans Swapr : un clic, le Riot Client se ferme, le compte suivant est prêt" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-fr.png" alt="Swapr : session active avec carte de joueur, rang et niveau, et liste des comptes enregistrés" width="260">
+  <img src="docs/empty-fr.png" alt="Swapr au premier lancement : aucun compte, avec les étapes pour en enregistrer un" width="260">
 </p>
 
 ## Fonctionnalités
