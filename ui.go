@@ -79,6 +79,18 @@ func (u *UI) Handler() http.Handler {
 		}
 		return Result{}, u.sw.SetLaunchOption(*req.Launch)
 	})))
+	mux.HandleFunc("/api/language", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		var req apiRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("requête invalide", "invalid request")})
+			return
+		}
+		if err := u.sw.SetLanguage(req.Lang); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
 	mux.HandleFunc("/api/open-client", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.OpenClient()
 	})))
@@ -188,6 +200,7 @@ type apiRequest struct {
 	Name       string `json:"name"`
 	CloseGames bool   `json:"closeGames"`
 	Launch     *int   `json:"launch"`
+	Lang       string `json:"lang"`
 }
 
 type apiResponse struct {

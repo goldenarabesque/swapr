@@ -72,6 +72,11 @@ func main() {
 		return
 	}
 
+	// A language chosen in the app overrides the Windows auto-detection.
+	if l := sw.store.data.Lang; l == "fr" || l == "en" {
+		appLang = l
+	}
+
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		messageBox(L("Démarrage impossible : ", "Could not start: ")+err.Error(), mbIconError)

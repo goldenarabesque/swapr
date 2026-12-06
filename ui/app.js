@@ -19,6 +19,7 @@ const TEXTS = {
     offlineText: "Swapr a été fermé. Relance le .exe pour continuer.",
     noResponse: "Swapr ne répond plus. Relance le .exe.",
     error: "Erreur %s",
+    langLabel: "Langue",
     sessionActive: "Session active",
     noSession: "Aucune session",
     unknownRiotId: "Riot ID inconnu",
@@ -99,6 +100,7 @@ const TEXTS = {
     offlineText: "Swapr was closed. Start the .exe again to continue.",
     noResponse: "Swapr is not responding. Start the .exe again.",
     error: "Error %s",
+    langLabel: "Language",
     sessionActive: "Active session",
     noSession: "No session",
     unknownRiotId: "Unknown Riot ID",
@@ -179,6 +181,24 @@ function applyStaticTexts() {
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll("[data-i18n-title]")) el.title = t(el.dataset.i18nTitle);
   for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  markLang();
+}
+
+function markLang() {
+  for (const b of document.querySelectorAll("#lang button"))
+    b.setAttribute("aria-pressed", b.dataset.l === lang ? "true" : "false");
+}
+
+async function setLanguage(l) {
+  if (l === lang || !TEXTS[l]) return;
+  try {
+    await api("/api/language", { lang: l });
+    lang = l;
+    applyStaticTexts();
+    render();
+  } catch (e) {
+    toast(e.message, "err");
+  }
 }
 
 // ---------- Petits outils ----------
@@ -680,6 +700,7 @@ for (const b of document.querySelectorAll("#launch button")) {
 applyStaticTexts();
 $("#add-btn").addEventListener("click", addAccount);
 $("#help-btn").addEventListener("click", showHelp);
+for (const b of document.querySelectorAll("#lang button")) b.addEventListener("click", () => setLanguage(b.dataset.l));
 document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
 window.addEventListener("focus", () => { if (!busy) load(); });
 

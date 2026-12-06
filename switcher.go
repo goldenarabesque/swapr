@@ -326,6 +326,18 @@ func (s *Switcher) SetLaunchOption(v int) error {
 	return s.store.save()
 }
 
+// SetLanguage switches the interface language ("fr" or "en") and remembers it.
+func (s *Switcher) SetLanguage(l string) error {
+	if l != "fr" && l != "en" {
+		return errors.New(L("langue inconnue", "unknown language"))
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	appLang = l
+	s.store.data.Lang = l
+	return s.store.save()
+}
+
 func (s *Switcher) RunningGames() []string {
 	procs, err := s.sys.Processes()
 	if err != nil {
