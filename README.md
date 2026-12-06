@@ -24,7 +24,7 @@
 
 Requires Windows 10 or 11 and Microsoft Edge (installed by default). The interface opens in its own Edge app window, with a separate profile: your usual Edge is not touched.
 
-The .exe is not code-signed yet, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**.
+Windows builds of Swapr will be Authenticode-signed through the [SignPath Foundation](https://signpath.org/) open-source code signing program (application pending; see [CODE_SIGNING.md](CODE_SIGNING.md)). Until then the `.exe` is unsigned, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**.
 
 ## How to use
 

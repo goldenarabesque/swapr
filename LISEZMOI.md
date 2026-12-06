@@ -24,7 +24,7 @@
 
 Il faut Windows 10 ou 11 et Microsoft Edge (installé d'office). L'interface s'ouvre dans sa propre fenêtre d'application Edge, avec un profil à part : ton Edge habituel n'est pas touché.
 
-Le .exe n'est pas encore signé numériquement : SmartScreen peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
+Les versions Windows de Swapr seront signées (Authenticode) via le programme open source de la [SignPath Foundation](https://signpath.org/) (candidature en cours ; voir [CODE_SIGNING.md](CODE_SIGNING.md)). En attendant, le `.exe` n'est pas signé : SmartScreen peut afficher *« Windows a protégé votre ordinateur »*. Clique sur **Informations complémentaires** → **Exécuter quand même**.
 
 ## Utilisation
 
