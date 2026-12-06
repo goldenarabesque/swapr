@@ -24,6 +24,8 @@ jobs:
           go-version-file: go.mod
       - name: Tests
         run: go test ./...
+      - name: Embed icon and version info
+        run: go run ./tools/mkwinres -version "${GITHUB_REF_NAME}"
       - name: Build Swapr.exe
         env:
           GOOS: windows

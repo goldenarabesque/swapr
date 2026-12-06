@@ -61,6 +61,12 @@ No telemetry, no analytics, no update checks.
 - Compare the SHA-256 of your file with `SHA256SUMS.txt` in the release: `Get-FileHash Swapr.exe` in PowerShell.
 - Or check the GitHub build attestation: `gh attestation verify Swapr.exe --repo goldenarabesque/swapr`.
 
+**Antivirus warnings and SmartScreen**
+
+Swapr is not code-signed yet. Windows SmartScreen may therefore show "Windows protected your PC" (click **More info**, then **Run anyway**), and a few antivirus engines may flag it on heuristics alone: an unsigned program that closes another program and reads files in AppData looks suspicious to some of them. These are false positives. Swapr is never packed, encrypted or obfuscated, so the file you download is exactly what this source code compiles to.
+
+To check for yourself, upload `Swapr.exe` to [VirusTotal](https://www.virustotal.com) and compare its SHA-256 with `SHA256SUMS.txt`. If an engine flags it, please open an issue with the VirusTotal link so the false positive can be reported to that vendor.
+
 ## Build from source
 
 Install [Go](https://go.dev/dl/), then:
@@ -81,6 +87,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
+| `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |
 
 ## FAQ

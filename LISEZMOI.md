@@ -61,6 +61,12 @@ Pas de télémétrie, pas de statistiques d'usage, pas de vérification de mise 
 - Compare l'empreinte SHA-256 de ton fichier avec `SHA256SUMS.txt` dans la version : `Get-FileHash Swapr.exe` dans PowerShell.
 - Ou vérifie l'attestation de compilation GitHub : `gh attestation verify Swapr.exe --repo goldenarabesque/swapr`.
 
+**Alertes antivirus et SmartScreen**
+
+Swapr n'a pas encore de signature numérique. Windows SmartScreen peut donc afficher « Windows a protégé votre ordinateur » (clique sur **Informations complémentaires**, puis **Exécuter quand même**), et quelques antivirus peuvent le signaler sur la seule base de leurs heuristiques : un programme non signé qui ferme un autre programme et lit des fichiers dans AppData leur paraît suspect. Ce sont des faux positifs. Swapr n'est jamais compressé, chiffré ni obscurci : le fichier que tu télécharges est exactement ce que donne la compilation de ce code.
+
+Pour vérifier toi-même, envoie `Swapr.exe` sur [VirusTotal](https://www.virustotal.com) et compare son empreinte SHA-256 avec `SHA256SUMS.txt`. Si un antivirus le signale, ouvre une issue avec le lien VirusTotal pour qu'on puisse signaler le faux positif à l'éditeur concerné.
+
 ## Compiler soi-même
 
 Installe [Go](https://go.dev/dl/), puis :
@@ -69,6 +75,8 @@ Installe [Go](https://go.dev/dl/), puis :
 go test ./...
 go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
 ```
+
+L'icône, les informations de version et le manifeste du .exe sont dans `rsrc_windows_amd64.syso`, que le compilateur Go intègre tout seul. Pour le régénérer : `go run ./tools/mkwinres -version 1.0.2` (sources dans `assets/` et `tools/mkwinres/`).
 
 Pour retoucher l'interface sans Windows : `go run -tags devui .`, puis ouvre http://127.0.0.1:8765/auth?t=dev (faux comptes ; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`).
 
