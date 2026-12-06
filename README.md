@@ -1,4 +1,4 @@
-# Swapr
+<img src="docs/banners/title.png" alt="Swapr — one click, another account" width="100%">
 
 **One click, another account.** A fast, private account switcher for the Riot Client on Windows (VALORANT, League of Legends, TFT, Legends of Runeterra).
 
@@ -11,7 +11,7 @@
   <img src="docs/empty-en.png" alt="Swapr on first launch: no accounts yet, with the steps to save one" width="260">
 </p>
 
-## Features
+<img src="docs/banners/features.png" alt="Features" width="100%">
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
 - **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
@@ -20,7 +20,9 @@
 - **No installer, no account, no telemetry**: one .exe, open source.
 - **French and English**: follows your Windows language.
 
-## Download
+<a name="download"></a>
+
+<img src="docs/banners/download.png" alt="Download" width="100%">
 
 1. Grab `Swapr-vX.Y.Z-windows-x64.zip` from the [latest release](../../releases/latest).
 2. Extract it (right-click → *Extract All*) and run `Swapr.exe`.
@@ -29,7 +31,7 @@ Requires Windows 10 or 11 and Microsoft Edge (installed by default). The interfa
 
 Windows builds of Swapr will be Authenticode-signed through the [SignPath Foundation](https://signpath.org/) open-source code signing program (application pending; see [CODE_SIGNING.md](CODE_SIGNING.md)). Until then the `.exe` is unsigned, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**.
 
-## How to use
+<img src="docs/banners/how-to-use.png" alt="How to use" width="100%">
 
 1. In the Riot Client, sign in with **Stay signed in** checked.
 2. In Swapr, click **Save**. The Riot ID (Name#TAG) is suggested as the account name.
@@ -38,7 +40,7 @@ Windows builds of Swapr will be Authenticode-signed through the [SignPath Founda
 
 > **Never click “Sign out” in the Riot Client.** Riot then invalidates that account's saved session. Always switch through Swapr.
 
-## Is it safe?
+<img src="docs/banners/is-it-safe.png" alt="Is it safe?" width="100%">
 
 You don't have to trust us: the code is short and readable, and every release is built by GitHub Actions from the tagged source.
 
@@ -70,7 +72,7 @@ Swapr is not code-signed yet. Windows SmartScreen may therefore show "Windows pr
 
 To check for yourself, upload `Swapr.exe` to [VirusTotal](https://www.virustotal.com) and compare its SHA-256 with `SHA256SUMS.txt`. If an engine flags it, please open an issue with the VirusTotal link so the false positive can be reported to that vendor.
 
-## Build from source
+<img src="docs/banners/build.png" alt="Build from source" width="100%">
 
 Install [Go](https://go.dev/dl/), then:
 
@@ -93,13 +95,13 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |
 
-## FAQ
+<img src="docs/banners/faq.png" alt="FAQ" width="100%">
 
 **Can I get banned?** Swapr only swaps the Riot Client's session files while it is closed. It does not inject anything, does not read game memory and never touches Vanguard. Use it for your own accounts: sharing or selling accounts is against Riot's Terms of Service. This is not a guarantee: use it at your own risk.
 
 **The Riot Client asks for my password after switching.** That account was saved without **Stay signed in**, or someone clicked **Sign out**. Sign in again with **Stay signed in** checked, then click **Update**.
 
-## Legal
+<img src="docs/banners/legal.png" alt="Legal" width="100%">
 
 Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
