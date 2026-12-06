@@ -2,8 +2,6 @@
 
 **One click, another account.** A fast, private account switcher for the Riot Client on Windows (VALORANT, League of Legends, TFT, Legends of Runeterra).
 
-🇫🇷 [Version française](LISEZMOI.md)
-
 <p align="center">
   <img src="docs/demo-en.gif" alt="Switching account in Swapr: one click, the Riot Client closes, and the next account is ready" width="420">
 </p>

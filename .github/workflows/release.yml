@@ -34,9 +34,9 @@ jobs:
         run: go build -trimpath -ldflags="-H windowsgui -X main.version=${GITHUB_REF_NAME}" -o dist/Swapr.exe .
       - name: Package
         run: |
-          cp README.md LISEZMOI.md LICENSE dist/
+          cp README.md LICENSE dist/
           cd dist
-          zip -9 "Swapr-${GITHUB_REF_NAME}-windows-x64.zip" Swapr.exe README.md LISEZMOI.md LICENSE
+          zip -9 "Swapr-${GITHUB_REF_NAME}-windows-x64.zip" Swapr.exe README.md LICENSE
           sha256sum Swapr.exe "Swapr-${GITHUB_REF_NAME}-windows-x64.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Attest build provenance
