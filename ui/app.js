@@ -49,6 +49,8 @@ const TEXTS = {
     rename: "Renommer",
     del: "Supprimer",
     tracker: "Stats tracker.gg",
+    stats: "Stats",
+    statsOf: "Voir les stats de %s sur tracker.gg",
     failTitle: "Ça n'a pas marché",
     cancel: "Annuler",
     ok: "OK",
@@ -127,6 +129,8 @@ const TEXTS = {
     rename: "Rename",
     del: "Delete",
     tracker: "tracker.gg stats",
+    stats: "Stats",
+    statsOf: "See %s's stats on tracker.gg",
     failTitle: "That didn't work",
     cancel: "Cancel",
     ok: "OK",
@@ -356,7 +360,9 @@ function renderHero() {
         h("span.tag.ok", {}, icon("check"), t("savedTag"))),
       h("div.hero-foot", {},
         h("span.hero-note", {}, t("savedAgo"), h("b", { text: ago(acc.savedAt) })),
-        h("button.btn.small", { onclick: saveCurrent, title: t("updateTitle") }, icon("refresh"), t("update"))));
+        h("div.hero-actions", {},
+          acc.tracker ? h("button.btn.small.stats-btn", { onclick: () => openTracker(acc), title: t("statsOf", acc.riotId || acc.name) }, icon("stats"), t("stats")) : null,
+          h("button.btn.small", { onclick: saveCurrent, title: t("updateTitle") }, icon("refresh"), t("update")))));
   } else if (s.state === "unsaved") {
     const label = s.riotId || t("unrecognized");
     hero.append(
@@ -409,6 +415,7 @@ function renderAccounts() {
         current
           ? h("span.tag.ok", {}, t("current"))
           : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
+        a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a), title: t("statsOf", a.riotId || a.name), "aria-label": t("statsOf", a.riotId || a.name) }, icon("stats")) : null,
         h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
   });
   list.append(h("li", {}, h("button.add-card", { onclick: addAccount }, icon("plus"), t("addAccount"))));

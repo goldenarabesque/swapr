@@ -126,7 +126,7 @@ func openWindow(url, local string) (*os.Process, error) {
 		cmd := exec.Command(exe,
 			"--app="+url,
 			"--user-data-dir="+profile,
-			"--window-size=460,780",
+			"--window-size=520,800",
 			"--no-first-run",
 			"--no-default-browser-check",
 			"--disable-extensions",

@@ -114,10 +114,10 @@ func (u *UI) Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		if r.URL.Path == "/" {
-			w.Header().Set("Cache-Control", "no-store")
+		if strings.HasPrefix(r.URL.Path, "/fonts/") {
+			w.Header().Set("Cache-Control", "private, max-age=86400")
 		} else {
-			w.Header().Set("Cache-Control", "private, max-age=3600")
+			w.Header().Set("Cache-Control", "no-cache")
 		}
 		u.static.ServeHTTP(w, r)
 	}))
