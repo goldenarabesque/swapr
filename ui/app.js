@@ -1,0 +1,689 @@
+"use strict";
+
+// ---------- Textes (français / anglais) ----------
+
+const TEXTS = {
+  fr: {
+    tagline: "Un clic, un autre compte",
+    helpTitle: "Comment ça marche",
+    myAccounts: "Mes comptes",
+    add: "Ajouter",
+    launchLabel: "Ouvrir après le changement",
+    launchClient: "Client", launchClientTitle: "Ouvrir le Riot Client",
+    launchValorantTitle: "Ouvrir VALORANT",
+    launchLeagueTitle: "Ouvrir League of Legends",
+    launchNothing: "Rien", launchNothingTitle: "Ne rien ouvrir",
+    busyHint: "Ne ferme pas la fenêtre",
+    preparing: "Préparation…",
+    offlineTitle: "Connexion perdue",
+    offlineText: "Swapr a été fermé. Relance le .exe pour continuer.",
+    noResponse: "Swapr ne répond plus. Relance le .exe.",
+    error: "Erreur %s",
+    sessionActive: "Session active",
+    noSession: "Aucune session",
+    unknownRiotId: "Riot ID inconnu",
+    savedTag: "Enregistré",
+    savedAgo: "Sauvegardé ",
+    update: "Mettre à jour",
+    updateTitle: "Mettre à jour la session enregistrée",
+    unrecognized: "Compte non reconnu",
+    notSavedYet: "Pas encore enregistré",
+    newTag: "Nouveau",
+    saveHint: "Enregistre-le pour y revenir en un clic.",
+    save: "Enregistrer",
+    nobody: "Personne de connecté",
+    signInClient: "Connecte-toi dans le Riot Client",
+    stayHint: ["Coche bien ", "Rester connecté", "."],
+    openClient: "Ouvrir le Riot Client",
+    clientOpened: "Riot Client ouvert.",
+    current: "Actuel",
+    play: "Jouer",
+    switchVerb: "Basculer",
+    switchTo: "Passer sur %s",
+    optionsOf: "Options de %s",
+    addAccount: "Ajouter un compte",
+    emptyTitle: "Aucun compte",
+    emptyText: "Enregistre tes comptes Riot une fois, puis passe de l'un à l'autre en un clic.",
+    emptySteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", "."], ["Reviens ici et clique sur ", "Enregistrer", "."], ["Pour les suivants : ", "Ajouter un compte", "."]],
+    saveConnected: "Enregistrer le compte connecté",
+    rename: "Renommer",
+    del: "Supprimer",
+    tracker: "Stats tracker.gg",
+    failTitle: "Ça n'a pas marché",
+    cancel: "Annuler",
+    ok: "OK",
+    isOpen: "%s est ouvert",
+    and: " et ",
+    gamesBody: "Il faut le fermer pour changer de compte.\nSi tu es en pleine partie, tu seras compté comme ayant quitté la partie.",
+    closeContinue: "Fermer et continuer",
+    checkTitle: "À vérifier",
+    gotIt: "Compris",
+    opSwitch: "Changement de compte",
+    opUpdate: "Mise à jour",
+    opSave: "Enregistrement",
+    opNew: "Nouveau compte",
+    saveBody: "Le Riot Client va se fermer quelques secondes, le temps de sauvegarder la session, puis se rouvrir.",
+    nameLabel: "Nom du compte",
+    namePlaceholder: "Ex. : Main, Smurf, Duo…",
+    addSteps: [["Le Riot Client se ferme, ta session actuelle est ", "mise de côté", "."], ["Il se rouvre sur l'écran de connexion : connecte-toi en cochant ", "Rester connecté", "."], ["Reviens ici et clique sur ", "Enregistrer", "."]],
+    neverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : ça invaliderait la session enregistrée du compte.",
+    letsGo: "C'est parti",
+    newName: "Nouveau nom",
+    renamed: "Compte renommé.",
+    deleteTitle: "Supprimer « %s » ?",
+    deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
+    deleted: "« %s » supprimé.",
+    helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte (ou double-clic)."]],
+    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand tu joues à VALORANT, Swapr lit sur ton PC la carte de joueur, le rang et le niveau du compte, et télécharge l'image de la carte depuis valorant-api.com.",
+    helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
+    disclaimer: "Swapr n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
+    justNow: "à l'instant", minAgo: "il y a %s min", hAgo: "il y a %s h", dAgo: "il y a %s j", never: "jamais",
+    level: "Niv. %s",
+    ranks: ["Non classé", "Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel", "Radiant"],
+  },
+  en: {
+    tagline: "One click, another account",
+    helpTitle: "How it works",
+    myAccounts: "My accounts",
+    add: "Add",
+    launchLabel: "Open after switching",
+    launchClient: "Client", launchClientTitle: "Open the Riot Client",
+    launchValorantTitle: "Open VALORANT",
+    launchLeagueTitle: "Open League of Legends",
+    launchNothing: "None", launchNothingTitle: "Open nothing",
+    busyHint: "Don't close the window",
+    preparing: "Preparing…",
+    offlineTitle: "Connection lost",
+    offlineText: "Swapr was closed. Start the .exe again to continue.",
+    noResponse: "Swapr is not responding. Start the .exe again.",
+    error: "Error %s",
+    sessionActive: "Active session",
+    noSession: "No session",
+    unknownRiotId: "Unknown Riot ID",
+    savedTag: "Saved",
+    savedAgo: "Saved ",
+    update: "Update",
+    updateTitle: "Update the saved session",
+    unrecognized: "Unrecognized account",
+    notSavedYet: "Not saved yet",
+    newTag: "New",
+    saveHint: "Save it to come back in one click.",
+    save: "Save",
+    nobody: "Nobody signed in",
+    signInClient: "Sign in to the Riot Client",
+    stayHint: ["Make sure to check ", "Stay signed in", "."],
+    openClient: "Open the Riot Client",
+    clientOpened: "Riot Client opened.",
+    current: "Current",
+    play: "Play",
+    switchVerb: "Switch",
+    switchTo: "Switch to %s",
+    optionsOf: "Options for %s",
+    addAccount: "Add an account",
+    emptyTitle: "No accounts",
+    emptyText: "Save your Riot accounts once, then switch between them in one click.",
+    emptySteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked."], ["Come back here and click ", "Save", "."], ["For the next ones: ", "Add an account", "."]],
+    saveConnected: "Save the signed-in account",
+    rename: "Rename",
+    del: "Delete",
+    tracker: "tracker.gg stats",
+    failTitle: "That didn't work",
+    cancel: "Cancel",
+    ok: "OK",
+    isOpen: "%s is open",
+    and: " and ",
+    gamesBody: "It must be closed to switch accounts.\nIf you're in a match, you'll be counted as having left it.",
+    closeContinue: "Close and continue",
+    checkTitle: "Please check",
+    gotIt: "Got it",
+    opSwitch: "Switching account",
+    opUpdate: "Updating",
+    opSave: "Saving",
+    opNew: "New account",
+    saveBody: "The Riot Client will close for a few seconds to save the session, then reopen.",
+    nameLabel: "Account name",
+    namePlaceholder: "E.g. Main, Smurf, Duo…",
+    addSteps: [["The Riot Client closes and your current session is ", "set aside", "."], ["It reopens on the sign-in screen: sign in with ", "Stay signed in", " checked."], ["Come back here and click ", "Save", "."]],
+    neverSignOut: "Never click “Sign out” in Riot: it would invalidate the account's saved session.",
+    letsGo: "Let's go",
+    newName: "New name",
+    renamed: "Account renamed.",
+    deleteTitle: "Delete “%s”?",
+    deleteBody: "Its saved session will be erased. To add it back, you'll need to sign in to it again.",
+    deleted: "“%s” deleted.",
+    helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card (or double-click it)."]],
+    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile you play VALORANT, Swapr reads the account's player card, rank and level on your PC, and downloads the card image from valorant-api.com.",
+    helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
+    disclaimer: "Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
+    justNow: "just now", minAgo: "%s min ago", hAgo: "%s h ago", dAgo: "%s d ago", never: "never",
+    level: "Lvl %s",
+    ranks: ["Unranked", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"],
+  },
+};
+
+let lang = (navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+
+function t(key, ...args) {
+  const v = (TEXTS[lang] && TEXTS[lang][key]) ?? TEXTS.fr[key] ?? key;
+  if (typeof v !== "string") return v;
+  let i = 0;
+  return v.replace(/%s/g, () => String(args[i++] ?? ""));
+}
+
+function applyStaticTexts() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-title]")) el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll("[data-i18n-aria]")) el.setAttribute("aria-label", t(el.dataset.i18nAria));
+}
+
+// ---------- Petits outils ----------
+
+const $ = (sel, root = document) => root.querySelector(sel);
+
+// h("div.card.current", { text, onclick, style, …attributs }, …enfants)
+function h(tag, props = {}, ...children) {
+  const [name, ...classes] = tag.split(".");
+  const el = document.createElement(name || "div");
+  if (classes.length) el.className = classes.join(" ");
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+// [« avant », « en gras », « après »] → nœuds
+const rich = ([a, b, c]) => h("span", {}, a, h("b", { text: b }), c);
+const stepsList = (items) => h("ol.steps", {}, items.map((x) => h("li", {}, rich(x))));
+
+const ICONS = {
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  dots: '<circle cx="5" cy="12" r="1.7" class="fill"/><circle cx="12" cy="12" r="1.7" class="fill"/><circle cx="19" cy="12" r="1.7" class="fill"/>',
+  check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+  alert: '<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.9" r=".8" class="fill"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".8" class="fill"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>',
+  save: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
+  user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  play: '<rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/>',
+  stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+};
+
+function icon(name) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML = ICONS[name] || "";
+  return s;
+}
+
+const HUES = [350, 12, 28, 205, 222, 258, 282, 318, 172, 190];
+function hue(str) {
+  let x = 7;
+  for (const c of str) x = (x * 31 + c.codePointAt(0)) >>> 0;
+  return HUES[x % HUES.length];
+}
+function initials(name) {
+  const clean = (name || "?").replace(/#.*$/, "").trim() || "?";
+  const parts = clean.split(/[\s_\-.]+/).filter(Boolean);
+  const chars = parts.length > 1 ? [Array.from(parts[0])[0], Array.from(parts[1])[0]] : Array.from(clean).slice(0, 2);
+  return chars.join("").toUpperCase();
+}
+
+// Avatar : carte de joueur VALORANT si connue, sinon initiales.
+function avatar(name, src) {
+  const el = h("div.avatar", { style: { "--h": String(hue(name)) }, "aria-hidden": "true" }, initials(name));
+  if (src) {
+    const img = h("img", { src, alt: "", draggable: "false" });
+    img.addEventListener("error", () => { img.remove(); el.classList.remove("has-img"); });
+    el.classList.add("has-img");
+    el.append(img);
+  }
+  return el;
+}
+
+// « Pseudo#TAG » → le #TAG en retrait.
+function nameNode(tag, text) {
+  const i = text.lastIndexOf("#");
+  if (i <= 0 || i === text.length - 1) return h(tag, { text });
+  return h(tag, {}, text.slice(0, i), h("span.tagline", { text: text.slice(i) }));
+}
+
+// Rang VALORANT (0 = non classé, 3 = Fer 1 … 27 = Radiant).
+const RANK_CLASSES = ["unranked", "iron", "bronze", "silver", "gold", "platinum", "diamond", "ascendant", "immortal", "radiant"];
+function rankBadge(tier) {
+  if (!tier || tier < 3) return null;
+  const family = tier >= 27 ? 9 : Math.floor((tier - 3) / 3) + 1;
+  const div = tier >= 27 ? "" : ` ${((tier - 3) % 3) + 1}`;
+  return h("span.rank.rank-" + RANK_CLASSES[family], {}, h("i"), t("ranks")[family] + div);
+}
+
+function ago(iso) {
+  const time = iso ? new Date(iso).getTime() : NaN;
+  if (!time || new Date(iso).getFullYear() < 2000) return t("never");
+  const s = (Date.now() - time) / 1000;
+  if (s < 60) return t("justNow");
+  const m = Math.floor(s / 60);
+  if (m < 60) return t("minAgo", m);
+  const hr = Math.floor(m / 60);
+  if (hr < 24) return t("hAgo", hr);
+  const d = Math.floor(hr / 24);
+  if (d < 30) return t("dAgo", d);
+  return new Date(time).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// ---------- Échanges avec le .exe ----------
+
+async function api(path, body) {
+  const opt = body === undefined
+    ? { method: "GET" }
+    : { method: "POST", headers: { "Content-Type": "application/json", "X-Swapr": "1" }, body: JSON.stringify(body) };
+  let r;
+  try {
+    r = await fetch(path, opt);
+  } catch {
+    throw new Error(t("noResponse"));
+  }
+  let data = {};
+  try { data = await r.json(); } catch { /* réponse vide */ }
+  if (!r.ok) {
+    const e = new Error(data.error || t("error", r.status));
+    e.code = data.code;
+    e.games = data.games || [];
+    throw e;
+  }
+  return data;
+}
+
+let state = null;
+let busy = false;
+
+async function load() {
+  try {
+    state = await api("/api/state");
+    if (state.lang && state.lang !== lang && TEXTS[state.lang]) {
+      lang = state.lang;
+      applyStaticTexts();
+    }
+    render();
+  } catch { /* l'écran « connexion perdue » s'en charge */ }
+}
+
+function render() {
+  if (!state) return;
+  renderHero();
+  renderAccounts();
+  renderLaunch();
+}
+
+// ---------- Session active ----------
+
+function renderHero() {
+  const hero = $("#hero");
+  hero.replaceChildren();
+  hero.classList.remove("hero-empty", "has-banner");
+  const s = state.session || { state: "none" };
+  const acc = s.state === "saved" ? state.accounts.find((a) => a.id === s.accountId) : null;
+
+  if (acc) {
+    if (acc.banner) {
+      const img = h("img", { src: acc.banner, alt: "", draggable: "false" });
+      img.addEventListener("error", () => { img.parentElement && img.parentElement.remove(); hero.classList.remove("has-banner"); });
+      hero.append(h("div.hero-banner", { "aria-hidden": "true" }, img));
+      hero.classList.add("has-banner");
+    }
+    const chips = [rankBadge(acc.rank), acc.level ? h("span.chip", { text: t("level", acc.level) }) : null].filter(Boolean);
+    hero.append(
+      h("div.hero-label", {}, h("span.pulse.ok"), t("sessionActive")),
+      h("div.hero-row", {},
+        avatar(acc.name, acc.avatar),
+        h("div.hero-name", {},
+          nameNode("strong", acc.name),
+          h("span", { text: acc.riotId || t("unknownRiotId") }),
+          chips.length ? h("div.chips", {}, chips) : null),
+        h("span.tag.ok", {}, icon("check"), t("savedTag"))),
+      h("div.hero-foot", {},
+        h("span.hero-note", {}, t("savedAgo"), h("b", { text: ago(acc.savedAt) })),
+        h("button.btn.small", { onclick: saveCurrent, title: t("updateTitle") }, icon("refresh"), t("update"))));
+  } else if (s.state === "unsaved") {
+    const label = s.riotId || t("unrecognized");
+    hero.append(
+      h("div.hero-label", {}, h("span.pulse.warn"), t("sessionActive")),
+      h("div.hero-row", {},
+        s.riotId ? avatar(s.riotId) : h("div.avatar.ghost", {}, icon("user")),
+        h("div.hero-name", {}, nameNode("strong", label), h("span", { text: t("notSavedYet") })),
+        h("span.tag.warn", {}, t("newTag"))),
+      h("div.hero-foot", {},
+        h("span.hero-note", {}, t("saveHint")),
+        h("button.btn.primary.small", { onclick: saveCurrent }, icon("save"), t("save"))));
+  } else {
+    hero.classList.add("hero-empty");
+    hero.append(
+      h("div.hero-label", {}, h("span.pulse"), t("noSession")),
+      h("div.hero-row", {},
+        h("div.avatar.ghost", {}, icon("user")),
+        h("div.hero-name", {}, h("strong", { text: t("nobody") }), h("span", { text: t("signInClient") }))),
+      h("div.hero-foot", {},
+        h("span.hero-note", {}, rich(t("stayHint"))),
+        h("button.btn.small", { onclick: openClient }, icon("play"), t("openClient"))));
+  }
+}
+
+// ---------- Liste des comptes ----------
+
+function renderAccounts() {
+  const list = $("#accounts");
+  list.replaceChildren();
+  $("#count").textContent = String(state.accounts.length);
+  $("#add-btn").hidden = state.accounts.length === 0;
+
+  if (!state.accounts.length) {
+    list.append(h("li", {}, emptyState()));
+    return;
+  }
+  const verb = state.launch === 3 ? t("switchVerb") : t("play");
+  state.accounts.forEach((a, i) => {
+    const current = a.id === state.currentId;
+    const metaBits = [a.riotId || t("unknownRiotId")];
+    if (a.level) metaBits.push(t("level", a.level));
+    const meta = h("div.card-meta", {}, metaBits.join("  ·  "), h("i", { text: "  ·  " + ago(a.savedAt) }));
+    list.append(h("li.card" + (current ? ".current" : ""), {
+      style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
+      ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
+    },
+      avatar(a.name, a.avatar),
+      h("div.card-info", {}, h("div.card-title", {}, nameNode("div.card-name", a.name), rankBadge(a.rank)), meta),
+      h("div.card-actions", {},
+        current
+          ? h("span.tag.ok", {}, t("current"))
+          : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
+        h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
+  });
+  list.append(h("li", {}, h("button.add-card", { onclick: addAccount }, icon("plus"), t("addAccount"))));
+}
+
+function emptyState() {
+  const art = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  art.setAttribute("viewBox", "0 0 120 84");
+  art.setAttribute("class", "empty-art");
+  art.innerHTML =
+    '<defs><linearGradient id="ea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#ff8a4c"/></linearGradient></defs>' +
+    '<rect x="22" y="6" width="76" height="22" rx="7" fill="#1e2433"/>' +
+    '<rect x="14" y="31" width="92" height="24" rx="8" fill="#232a3b"/>' +
+    '<rect x="6" y="57" width="108" height="26" rx="9" fill="url(#ea)"/>' +
+    '<circle cx="22" cy="70" r="7" fill="#fff" fill-opacity=".9"/>' +
+    '<rect x="35" y="65.5" width="40" height="4" rx="2" fill="#fff" fill-opacity=".85"/>' +
+    '<rect x="35" y="72.5" width="26" height="3.5" rx="1.75" fill="#fff" fill-opacity=".5"/>' +
+    '<circle cx="28" cy="43" r="6" fill="#3a4357"/><rect x="40" y="39.5" width="34" height="3.5" rx="1.75" fill="#3a4357"/>' +
+    '<rect x="40" y="45.5" width="22" height="3" rx="1.5" fill="#2e3546"/>';
+  return h("div.empty", {}, art,
+    h("h3", { text: t("emptyTitle") }),
+    h("p", { text: t("emptyText") }),
+    stepsList(t("emptySteps")),
+    h("button.btn.primary", { onclick: saveCurrent }, icon("save"), t("saveConnected")));
+}
+
+// ---------- Menu d'une carte ----------
+
+let openedMenu = null;
+
+function closeMenu() {
+  if (!openedMenu) return;
+  openedMenu.el.remove();
+  openedMenu.anchor.setAttribute("aria-expanded", "false");
+  openedMenu = null;
+}
+
+function openMenu(anchor, acc) {
+  const same = openedMenu && openedMenu.anchor === anchor;
+  closeMenu();
+  if (same) return;
+  const el = h("div.menu", { role: "menu" },
+    acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); openTracker(acc); } }, icon("stats"), t("tracker")) : null,
+    h("button", { role: "menuitem", onclick: () => { closeMenu(); renameAccount(acc); } }, icon("pencil"), t("rename")),
+    h("button.danger", { role: "menuitem", onclick: () => { closeMenu(); deleteAccount(acc); } }, icon("trash"), t("del")));
+  document.body.append(el);
+  const r = anchor.getBoundingClientRect();
+  let top = r.bottom + 6;
+  if (top + el.offsetHeight > window.innerHeight - 8) top = r.top - el.offsetHeight - 6;
+  el.style.top = `${Math.max(8, top)}px`;
+  el.style.left = `${Math.max(8, r.right - el.offsetWidth)}px`;
+  anchor.setAttribute("aria-expanded", "true");
+  openedMenu = { el, anchor };
+  el.querySelector("button").focus();
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if (openedMenu && !openedMenu.el.contains(e.target) && !openedMenu.anchor.contains(e.target)) closeMenu();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+$("#main").addEventListener("scroll", closeMenu, { passive: true });
+
+// ---------- Fenêtres de dialogue ----------
+
+function dialog({ ic = "info", tone = "", title, body, node, input, confirm = t("ok"), cancel = t("cancel"), danger = false, alert = false }) {
+  return new Promise((resolve) => {
+    const root = $("#modal-root");
+    let field = null;
+    const finish = (val) => {
+      document.removeEventListener("keydown", onKey, true);
+      root.hidden = true;
+      root.replaceChildren();
+      resolve(val);
+    };
+    const ok = () => {
+      if (!input) return finish(true);
+      const v = field.value.trim();
+      if (input.required && !v) { field.focus(); return; }
+      finish(v);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.stopPropagation(); finish(alert ? true : null); }
+      else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); ok(); }
+    };
+    const main = h("button.btn" + (danger ? ".danger" : ".primary"), { onclick: ok }, confirm);
+    const modal = h("div.modal", { role: "dialog", "aria-modal": "true", "aria-label": title },
+      h("div.modal-icon" + (tone ? "." + tone : ""), {}, icon(ic)),
+      h("h3", { text: title }),
+      body ? h("div.modal-body", { text: body }) : null,
+      node || null,
+      input ? h("div.field", {},
+        h("label", { for: "dlg-input", text: input.label }),
+        field = h("input", { id: "dlg-input", type: "text", maxlength: "64", placeholder: input.placeholder || "", autocomplete: "off", spellcheck: "false" })) : null,
+      h("div.modal-actions", {}, alert ? null : h("button.btn", { onclick: () => finish(null) }, cancel), main));
+    if (field) field.value = input.value || "";
+    root.replaceChildren(modal);
+    root.hidden = false;
+    root.onpointerdown = (e) => { if (e.target === root) finish(alert ? true : null); };
+    document.addEventListener("keydown", onKey, true);
+    setTimeout(() => { if (field) { field.focus(); field.select(); } else main.focus(); }, 30);
+  });
+}
+
+const failDialog = (message) => dialog({ ic: "alert", title: t("failTitle"), body: message, confirm: t("ok"), alert: true });
+
+// ---------- Notifications ----------
+
+function toast(message, kind = "ok") {
+  const el = h("div.toast." + kind, { role: "status" }, h("span.dot", {}, icon(kind === "ok" ? "check" : "x")), h("span", { text: message }));
+  $("#toasts").append(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, kind === "ok" ? 3400 : 6000);
+}
+
+// ---------- Opérations longues ----------
+
+function showBusy(title) {
+  $("#busy-title").textContent = title;
+  $("#busy-step").textContent = t("preparing");
+  $("#busy").hidden = false;
+}
+function hideBusy() { $("#busy").hidden = true; }
+
+async function operation(title, path, body = {}) {
+  if (busy) return;
+  busy = true;
+  closeMenu();
+  showBusy(title);
+  try {
+    let res;
+    try {
+      res = await api(path, { ...body, closeGames: false });
+    } catch (e) {
+      if (e.code !== "games") throw e;
+      hideBusy();
+      const go = await dialog({
+        ic: "alert", tone: "warn", danger: true,
+        title: t("isOpen", e.games.join(t("and"))),
+        body: t("gamesBody"),
+        confirm: t("closeContinue"),
+      });
+      if (!go) return;
+      showBusy(title);
+      res = await api(path, { ...body, closeGames: true });
+    }
+    hideBusy();
+    if (res.message) toast(res.message, "ok");
+    if (res.warning) await dialog({ ic: "alert", tone: "warn", title: t("checkTitle"), body: res.warning, confirm: t("gotIt"), alert: true });
+  } catch (e) {
+    hideBusy();
+    await failDialog(e.message);
+  } finally {
+    hideBusy();
+    busy = false;
+    await load();
+  }
+}
+
+function switchTo(acc) {
+  operation(t("opSwitch"), "/api/switch", { id: acc.id });
+}
+
+async function saveCurrent() {
+  const s = (state && state.session) || {};
+  if (s.state === "saved") {
+    operation(t("opUpdate"), "/api/save", { name: "" });
+    return;
+  }
+  const name = await dialog({
+    ic: "save", tone: "ok",
+    title: t("saveConnected"),
+    body: t("saveBody"),
+    input: { label: t("nameLabel"), value: s.riotId || "", placeholder: t("namePlaceholder"), required: !s.riotId },
+    confirm: t("save"),
+  });
+  if (name === null) return;
+  operation(t("opSave"), "/api/save", { name });
+}
+
+async function addAccount() {
+  const node = h("div", {}, stepsList(t("addSteps")), h("div.callout", { text: t("neverSignOut") }));
+  const go = await dialog({ ic: "plus", title: t("addAccount"), node, confirm: t("letsGo") });
+  if (go) operation(t("opNew"), "/api/add");
+}
+
+async function renameAccount(acc) {
+  const name = await dialog({ ic: "pencil", title: t("rename"), input: { label: t("newName"), value: acc.name, required: true }, confirm: t("rename") });
+  if (!name || name === acc.name) return;
+  try {
+    await api("/api/rename", { id: acc.id, name });
+    toast(t("renamed"));
+  } catch (e) {
+    await failDialog(e.message);
+  }
+  await load();
+}
+
+async function deleteAccount(acc) {
+  const go = await dialog({ ic: "trash", title: t("deleteTitle", acc.name), body: t("deleteBody"), confirm: t("del"), danger: true });
+  if (!go) return;
+  try {
+    await api("/api/delete", { id: acc.id });
+    toast(t("deleted", acc.name));
+  } catch (e) {
+    await failDialog(e.message);
+  }
+  await load();
+}
+
+async function openTracker(acc) {
+  try {
+    await api("/api/open-tracker", { id: acc.id });
+  } catch (e) {
+    await failDialog(e.message);
+  }
+}
+
+async function openClient() {
+  try {
+    await api("/api/open-client", {});
+    toast(t("clientOpened"));
+  } catch (e) {
+    await failDialog(e.message);
+  }
+}
+
+function showHelp() {
+  const note = h("div.modal-body", { text: t("helpNote") });
+  note.style.marginTop = "14px";
+  const legal = h("p.legal", {}, h("b", { text: `Swapr ${state && state.version ? state.version : ""}`.trim() }), " — ", t("disclaimer"));
+  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), legal);
+  dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
+}
+
+// ---------- Choix de ce qui s'ouvre ----------
+
+function renderLaunch() {
+  for (const b of document.querySelectorAll("#launch button")) {
+    b.setAttribute("aria-checked", String(Number(b.dataset.v) === state.launch));
+  }
+}
+
+for (const b of document.querySelectorAll("#launch button")) {
+  b.addEventListener("click", async () => {
+    const v = Number(b.dataset.v);
+    if (!state || state.launch === v) return;
+    const prev = state.launch;
+    state.launch = v;
+    renderLaunch();
+    renderAccounts();
+    try {
+      await api("/api/settings", { launch: v });
+    } catch (e) {
+      state.launch = prev;
+      render();
+      toast(e.message, "err");
+    }
+  });
+}
+
+// ---------- Démarrage ----------
+
+applyStaticTexts();
+$("#add-btn").addEventListener("click", addAccount);
+$("#help-btn").addEventListener("click", showHelp);
+document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
+window.addEventListener("focus", () => { if (!busy) load(); });
+
+function connectEvents() {
+  const es = new EventSource("/api/events");
+  let failures = 0;
+  es.addEventListener("progress", (e) => { $("#busy-step").textContent = e.data; });
+  es.addEventListener("refresh", () => { if (!busy) load(); });
+  es.onopen = () => { failures = 0; $("#offline").hidden = true; };
+  es.onerror = () => { failures += 1; if (failures >= 3) $("#offline").hidden = false; };
+}
+
+connectEvents();
+load();

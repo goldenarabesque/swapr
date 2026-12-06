@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="color-scheme" content="dark">
+  <title>Swapr</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff5468"/>
+            <stop offset="1" stop-color="#ff8a4c"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="url(#mk)"/>
+        <path d="M11 15h17m-4.5-4.5L28 15l-4.5 4.5M29 25H12m4.5 4.5L12 25l4.5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Swapr</h1>
+        <p data-i18n="tagline">Un clic, un autre compte</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="help-btn" data-i18n-title="helpTitle" data-i18n-aria="helpTitle">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" class="fill"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="hero" aria-live="polite"></section>
+
+    <section class="accounts-section">
+      <div class="section-head">
+        <h2><span data-i18n="myAccounts">Mes comptes</span> <span class="count" id="count">0</span></h2>
+        <button class="text-btn" id="add-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="add">Ajouter</span>
+        </button>
+      </div>
+      <ul class="accounts" id="accounts"></ul>
+    </section>
+  </main>
+
+  <footer class="dock">
+    <span class="dock-label" data-i18n="launchLabel">Ouvrir après le changement</span>
+    <div class="segmented" id="launch" role="radiogroup" data-i18n-aria="launchLabel">
+      <button role="radio" data-v="0" data-i18n-title="launchClientTitle">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/></svg>
+        <span data-i18n="launchClient">Client</span>
+      </button>
+      <button role="radio" data-v="1" data-i18n-title="launchValorantTitle">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+        <span>VALORANT</span>
+      </button>
+      <button role="radio" data-v="2" data-i18n-title="launchLeagueTitle">
+        <svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5v9M8.2 9.7l7.6 4.6"/></svg>
+        <span>LoL</span>
+      </button>
+      <button role="radio" data-v="3" data-i18n-title="launchNothingTitle">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg>
+        <span data-i18n="launchNothing">Rien</span>
+      </button>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <div class="busy" id="busy" hidden>
+    <div class="busy-card">
+      <div class="spinner" aria-hidden="true"><i></i></div>
+      <div class="busy-title" id="busy-title"></div>
+      <div class="busy-step" id="busy-step"></div>
+      <div class="busy-hint" data-i18n="busyHint">Ne ferme pas la fenêtre</div>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modal-root" hidden></div>
+
+  <div class="offline" id="offline" hidden>
+    <div class="offline-card">
+      <strong data-i18n="offlineTitle">Connexion perdue</strong>
+      <span data-i18n="offlineText">Swapr a été fermé. Relance le .exe pour continuer.</span>
+    </div>
+  </div>
+</body>
+</html>

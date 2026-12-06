@@ -1,0 +1,96 @@
+# Swapr
+
+**One click, another account.** A fast, private account switcher for the Riot Client on Windows (VALORANT, League of Legends, TFT, Legends of Runeterra).
+
+🇫🇷 [Version française](LISEZMOI.md)
+
+<p align="center">
+  <img src="docs/screenshot-en.png" alt="Swapr: active session with player card, rank and level, and the list of saved accounts" width="420">
+</p>
+
+## Features
+
+- **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
+- **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
+- **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
+- **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
+- **No installer, no account, no telemetry**: one .exe, open source.
+- **French and English**: follows your Windows language.
+
+## Download
+
+1. Grab `Swapr-vX.Y.Z-windows-x64.zip` from the [latest release](../../releases/latest).
+2. Extract it (right-click → *Extract All*) and run `Swapr.exe`.
+
+Requires Windows 10 or 11 and Microsoft Edge (installed by default). The interface opens in its own Edge app window, with a separate profile: your usual Edge is not touched.
+
+The .exe is not code-signed yet, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**.
+
+## How to use
+
+1. In the Riot Client, sign in with **Stay signed in** checked.
+2. In Swapr, click **Save**. The Riot ID (Name#TAG) is suggested as the account name.
+3. To add another account, click **Add an account**: the Riot Client reopens on the sign-in screen. Sign in (again with **Stay signed in**), then click **Save**.
+4. To switch, click **Play** on an account's card (or double-click it). The bar at the bottom picks what opens next: Riot Client, VALORANT, LoL or nothing.
+
+> **Never click “Sign out” in the Riot Client.** Riot then invalidates that account's saved session. Always switch through Swapr.
+
+## Is it safe?
+
+You don't have to trust us: the code is short and readable, and every release is built by GitHub Actions from the tagged source.
+
+**What Swapr reads and writes**
+
+- Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
+- Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names and cached player card images.
+- It never reads browsers, Discord, passwords or any other app's data. It never reads or modifies a running game (it only closes one after you confirm), and never touches Vanguard.
+
+**Every network connection**
+
+| Where | Why |
+| --- | --- |
+| `127.0.0.1` (Swapr itself) | The interface talks to the .exe through a local server on a random port, protected by a secret token that changes at every launch. Not reachable from the network. |
+| `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), and to ask the Riot Client to close cleanly. |
+| `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
+| `tracker.gg` | Opened in your browser, only when you click **tracker.gg stats**. |
+
+No telemetry, no analytics, no update checks.
+
+**Verify a download**
+
+- Compare the SHA-256 of your file with `SHA256SUMS.txt` in the release: `Get-FileHash Swapr.exe` in PowerShell.
+- Or check the GitHub build attestation: `gh attestation verify Swapr.exe --repo goldenarabesque/swapr`.
+
+## Build from source
+
+Install [Go](https://go.dev/dl/), then:
+
+```
+go test ./...
+go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
+```
+
+To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`).
+
+| Path | Role |
+| --- | --- |
+| `ui/` | Interface (HTML, CSS, JS, bundled fonts) |
+| `ui.go` | Local server, interface API, live progress |
+| `switcher.go` | Save, add, switch, safety checks |
+| `riot.go` | Riot Client session files: read, pack, verify, restore |
+| `store.go` | Accounts, encrypted sessions, backups |
+| `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
+| `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
+| `*_test.go` | Tests (also run on Linux and macOS) |
+
+## FAQ
+
+**Can I get banned?** Swapr only swaps the Riot Client's session files while it is closed. It does not inject anything, does not read game memory and never touches Vanguard. Use it for your own accounts: sharing or selling accounts is against Riot's Terms of Service. This is not a guarantee: use it at your own risk.
+
+**The Riot Client asks for my password after switching.** That account was saved without **Stay signed in**, or someone clicked **Sign out**. Sign in again with **Stay signed in** checked, then click **Update**.
+
+## Legal
+
+Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+Swapr is free and released under the [MIT License](LICENSE). Bundled fonts (Inter, Anton) are under the SIL Open Font License 1.1.

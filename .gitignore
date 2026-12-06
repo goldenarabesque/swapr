@@ -1,0 +1,8 @@
+# Binaires
+*.exe
+dist/
+
+# Fichiers de travail
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,319 @@
+package main
+
+import (
+	"crypto/subtle"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+// L'interface est une page web embarquée dans le .exe et servie uniquement
+// sur 127.0.0.1. Personne d'autre que toi ne peut l'utiliser :
+//   - adresse locale uniquement, port choisi au hasard ;
+//   - jeton secret aléatoire à chaque lancement (cookie HttpOnly, SameSite=Strict) ;
+//   - en-tête Host vérifié (contre le « DNS rebinding ») ;
+//   - actions en POST avec un en-tête maison (bloque les autres sites).
+
+//go:embed ui
+var uiFiles embed.FS
+
+const cookieName = "swapr_session"
+
+type sseEvent struct{ name, data string }
+
+type UI struct {
+	sw    *Switcher
+	token string
+	host  string // « 127.0.0.1:port »
+
+	mu      sync.Mutex
+	subs    map[chan sseEvent]struct{}
+	conns   int
+	ever    bool
+	static  http.Handler
+	opMutex sync.Mutex // une seule opération longue à la fois
+}
+
+func newUI(sw *Switcher, token, host string) *UI {
+	sub, err := fs.Sub(uiFiles, "ui")
+	if err != nil {
+		panic(err)
+	}
+	u := &UI{sw: sw, token: token, host: host, subs: map[chan sseEvent]struct{}{}, static: http.FileServer(http.FS(sub))}
+	sw.SetProgress(func(msg string) { u.broadcast("progress", msg) })
+	sw.SetChanged(func() { u.broadcast("refresh", "") })
+	return u
+}
+
+func (u *UI) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/auth", u.handleAuth)
+	mux.HandleFunc("/api/events", u.guard(false, u.handleEvents))
+	mux.HandleFunc("/api/state", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, u.sw.Status())
+	}))
+	mux.HandleFunc("/api/switch", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return u.sw.SwitchTo(req.ID, u.sw.LaunchOption(), req.CloseGames)
+	})))
+	mux.HandleFunc("/api/save", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return u.sw.SaveCurrent(req.Name, req.CloseGames)
+	})))
+	mux.HandleFunc("/api/add", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return u.sw.AddNew(req.CloseGames)
+	})))
+	mux.HandleFunc("/api/rename", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.Rename(req.ID, req.Name)
+	})))
+	mux.HandleFunc("/api/delete", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.Delete(req.ID)
+	})))
+	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		if req.Launch == nil {
+			return Result{}, errors.New(L("réglage manquant", "missing setting"))
+		}
+		return Result{}, u.sw.SetLaunchOption(*req.Launch)
+	})))
+	mux.HandleFunc("/api/open-client", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.OpenClient()
+	})))
+	mux.HandleFunc("/api/open-tracker", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		var req apiRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("requête invalide", "invalid request")})
+			return
+		}
+		if err := u.sw.OpenTracker(req.ID); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
+	mux.HandleFunc("/api/card/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
+		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/card/"), "/")
+		if len(parts) != 2 {
+			http.NotFound(w, r)
+			return
+		}
+		p, ok := u.sw.CardImage(parts[0], parts[1])
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "private, max-age=86400")
+		http.ServeFile(w, r, p)
+	}))
+	mux.HandleFunc("/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			http.NotFound(w, r)
+			return
+		}
+		if r.URL.Path == "/" {
+			w.Header().Set("Cache-Control", "no-store")
+		} else {
+			w.Header().Set("Cache-Control", "private, max-age=3600")
+		}
+		u.static.ServeHTTP(w, r)
+	}))
+	return mux
+}
+
+func (u *UI) securityHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+}
+
+func (u *UI) validHost(r *http.Request) bool { return r.Host == u.host }
+
+func (u *UI) validToken(v string) bool {
+	return v != "" && subtle.ConstantTimeCompare([]byte(v), []byte(u.token)) == 1
+}
+
+// handleAuth reçoit le jeton dans l'adresse ouverte par le .exe, le range
+// dans un cookie, puis redirige vers l'interface (le jeton quitte l'adresse).
+func (u *UI) handleAuth(w http.ResponseWriter, r *http.Request) {
+	u.securityHeaders(w)
+	if !u.validHost(r) || r.Method != http.MethodGet || !u.validToken(r.URL.Query().Get("t")) {
+		http.Error(w, L("Accès refusé. Ouvre Swapr depuis le .exe.", "Access denied. Open Swapr from the .exe."), http.StatusForbidden)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: u.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	w.Header().Set("Cache-Control", "no-store")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (u *UI) guard(post bool, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u.securityHeaders(w)
+		if !u.validHost(r) {
+			http.Error(w, L("Accès refusé.", "Access denied."), http.StatusForbidden)
+			return
+		}
+		c, err := r.Cookie(cookieName)
+		if err != nil || !u.validToken(c.Value) {
+			http.Error(w, L("Accès refusé. Ouvre Swapr depuis le .exe.", "Access denied. Open Swapr from the .exe."), http.StatusForbidden)
+			return
+		}
+		if post {
+			if r.Method != http.MethodPost {
+				http.Error(w, L("Méthode non autorisée.", "Method not allowed."), http.StatusMethodNotAllowed)
+				return
+			}
+			origin := r.Header.Get("Origin")
+			if r.Header.Get("X-Swapr") != "1" || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") ||
+				(origin != "" && origin != "http://"+u.host) || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+				http.Error(w, L("Accès refusé.", "Access denied."), http.StatusForbidden)
+				return
+			}
+		} else if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, L("Méthode non autorisée.", "Method not allowed."), http.StatusMethodNotAllowed)
+			return
+		}
+		next(w, r)
+	}
+}
+
+type apiRequest struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	CloseGames bool   `json:"closeGames"`
+	Launch     *int   `json:"launch"`
+}
+
+type apiResponse struct {
+	OK      bool     `json:"ok"`
+	Message string   `json:"message,omitempty"`
+	Warning string   `json:"warning,omitempty"`
+	Error   string   `json:"error,omitempty"`
+	Code    string   `json:"code,omitempty"`
+	Games   []string `json:"games,omitempty"`
+}
+
+func (u *UI) op(f func(apiRequest) (Result, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req apiRequest
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("requête invalide", "invalid request")})
+			return
+		}
+		if !u.opMutex.TryLock() {
+			writeJSON(w, http.StatusConflict, apiResponse{Error: L("Une opération est déjà en cours.", "An operation is already running."), Code: "busy"})
+			return
+		}
+		res, err := func() (res Result, err error) {
+			defer u.opMutex.Unlock()
+			defer func() {
+				if p := recover(); p != nil {
+					err = fmt.Errorf(L("erreur interne : %v", "internal error: %v"), p)
+				}
+			}()
+			return f(req)
+		}()
+		defer u.broadcast("refresh", "")
+		var games *GamesRunningError
+		switch {
+		case errors.As(err, &games):
+			writeJSON(w, http.StatusConflict, apiResponse{Error: err.Error(), Code: "games", Games: games.Games})
+		case err != nil:
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error(), Message: res.Message})
+		default:
+			writeJSON(w, http.StatusOK, apiResponse{OK: true, Message: res.Message, Warning: res.Warning})
+		}
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// ---------- Événements en direct (et détection de la fermeture de la fenêtre) ----------
+
+func (u *UI) handleEvents(w http.ResponseWriter, r *http.Request) {
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, L("flux non pris en charge", "streaming not supported"), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	ch := make(chan sseEvent, 32)
+	u.mu.Lock()
+	u.subs[ch] = struct{}{}
+	u.conns++
+	u.ever = true
+	u.mu.Unlock()
+	defer func() {
+		u.mu.Lock()
+		delete(u.subs, ch)
+		u.conns--
+		u.mu.Unlock()
+	}()
+
+	fmt.Fprint(w, "retry: 1000\n\n")
+	fl.Flush()
+	tick := time.NewTicker(15 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev := <-ch:
+			data := strings.ReplaceAll(strings.ReplaceAll(ev.data, "\r", " "), "\n", " ")
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev.name, data)
+			fl.Flush()
+		case <-tick.C:
+			fmt.Fprint(w, ": ok\n\n")
+			fl.Flush()
+		}
+	}
+}
+
+func (u *UI) broadcast(name, data string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	for ch := range u.subs {
+		select {
+		case ch <- sseEvent{name, data}:
+		default:
+		}
+	}
+}
+
+// WaitClosed attend que toutes les fenêtres soient fermées (plus aucun flux
+// d'événements pendant « grace »). Renvoie false si aucune fenêtre ne s'est
+// jamais connectée avant « firstTimeout ».
+func (u *UI) WaitClosed(firstTimeout, grace time.Duration) bool {
+	start := time.Now()
+	var zeroSince time.Time
+	for {
+		u.mu.Lock()
+		conns, ever := u.conns, u.ever
+		u.mu.Unlock()
+		switch {
+		case conns > 0:
+			zeroSince = time.Time{}
+		case !ever:
+			if time.Since(start) > firstTimeout {
+				return false
+			}
+		case zeroSince.IsZero():
+			zeroSince = time.Now()
+		case time.Since(zeroSince) > grace:
+			return true
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+}
