@@ -17,6 +17,7 @@
 - **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
 - **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
+- **Optional update alerts**: turn on **Check at startup** in Help to see a banner when a new version is out. Nothing is installed automatically.
 - **No installer, no account, no telemetry**: one .exe, open source.
 - **French and English**: follows your Windows language.
 
@@ -58,8 +59,9 @@ You don't have to trust us: the code is short and readable, and every release is
 | `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), and to ask the Riot Client to close cleanly. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
 | `tracker.gg` | Opened in your browser, only when you click **tracker.gg stats**. |
+| `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Help: reads the version number of the latest Swapr release. Nothing about you or your accounts is sent. |
 
-No telemetry, no analytics, no update checks.
+No telemetry, no analytics. Update checks are off unless you turn them on.
 
 **Verify a download**
 
@@ -81,7 +83,7 @@ go test ./...
 go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
 ```
 
-To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`).
+To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_UPDATE=1`).
 
 | Path | Role |
 | --- | --- |
@@ -91,6 +93,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `riot.go` | Riot Client session files: read, pack, verify, restore |
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
+| `update.go` | Optional update check (latest release on GitHub) |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
 | `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |

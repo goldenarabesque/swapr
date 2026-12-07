@@ -92,6 +92,7 @@ func main() {
 	ui := newUI(sw, token, host)
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
+	sw.StartupUpdateCheck() // does nothing unless the user turned it on
 
 	url := "http://" + host + "/auth?t=" + token
 	instanceFile := filepath.Join(storeDir, "instance.txt")

@@ -86,7 +86,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .icon-btn:hover { color: var(--text); border-color: var(--line-3); background: var(--panel-2); }
 .top-actions { display: flex; align-items: center; gap: 10px; }
 .lang { display: inline-flex; gap: 2px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.lang button { padding: 5px 9px; border-radius: 8px; font: 700 11px/1 var(--ui); letter-spacing: .06em; color: var(--muted); background: transparent; transition: color .2s, background .2s; }
+.lang button { border: 0; padding: 5px 9px; border-radius: 8px; font: 700 11px/1 var(--ui); letter-spacing: .06em; color: var(--muted); background: transparent; transition: color .2s, background .2s; }
 .lang button[aria-pressed="true"] { color: #fff; background: linear-gradient(150deg, var(--accent), var(--accent-2)); box-shadow: 0 3px 10px rgba(255, 84, 104, .3); }
 .lang button:not([aria-pressed="true"]):hover { color: var(--text); }
 
@@ -403,3 +403,24 @@ main { overflow-y: auto; padding: 4px 20px 18px; scrollbar-width: thin; scrollba
 
 .legal { margin: 14px 0 0; color: var(--dim); font-size: 11px; line-height: 1.5; user-select: text; }
 .legal b { color: var(--muted); font-weight: 600; }
+
+/* ---------- Updates ---------- */
+.update-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 9px 9px 9px 12px; border-radius: 14px; border: 1px solid rgba(255, 84, 104, .35); background: linear-gradient(135deg, rgba(255, 84, 104, .16), rgba(255, 138, 76, .07)), var(--panel); animation: toast-in .3s ease; }
+.update-banner[hidden] { display: none; }
+.update-dot { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; background: linear-gradient(150deg, var(--accent), var(--accent-2)); color: #fff; }
+.update-dot svg { width: 15px; height: 15px; stroke-width: 2.4; }
+.update-text { flex: 1; font-size: 13px; font-weight: 600; color: var(--text); }
+.update-close { border: 0; display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; color: var(--muted); background: transparent; }
+.update-close:hover { color: var(--text); background: var(--panel-2); }
+.update-close svg { width: 14px; height: 14px; }
+.updates { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.updates-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.updates-title { font: 700 11px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.switch-row { position: relative; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text); }
+.switch-row input { position: absolute; opacity: 0; pointer-events: none; }
+.switch { position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; background: var(--line-3); transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch-row input:checked + .switch { background: linear-gradient(150deg, var(--accent), var(--accent-2)); }
+.switch-row input:checked + .switch::after { transform: translateX(14px); }
+.switch-row input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.updates-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--dim); }

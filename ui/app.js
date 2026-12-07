@@ -20,6 +20,16 @@ const TEXTS = {
     noResponse: "Swapr ne répond plus. Relance le .exe.",
     error: "Erreur %s",
     langLabel: "Langue",
+    updateAvailable: "Nouvelle version disponible : %s",
+    updateDownload: "Télécharger",
+    updateDismiss: "Masquer",
+    updatesTitle: "Mises à jour",
+    updatesAuto: "Vérifier au démarrage",
+    updatesCheckNow: "Vérifier maintenant",
+    updatesChecking: "Vérification…",
+    updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé automatiquement.",
+    upToDate: "Swapr est à jour (%s).",
+    updateFound: "La version %s est disponible.",
     sessionActive: "Session active",
     noSession: "Aucune session",
     unknownRiotId: "Riot ID inconnu",
@@ -101,6 +111,16 @@ const TEXTS = {
     noResponse: "Swapr is not responding. Start the .exe again.",
     error: "Error %s",
     langLabel: "Language",
+    updateAvailable: "New version available: %s",
+    updateDownload: "Download",
+    updateDismiss: "Dismiss",
+    updatesTitle: "Updates",
+    updatesAuto: "Check at startup",
+    updatesCheckNow: "Check now",
+    updatesChecking: "Checking…",
+    updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed automatically.",
+    upToDate: "Swapr is up to date (%s).",
+    updateFound: "Version %s is available.",
     sessionActive: "Active session",
     noSession: "No session",
     unknownRiotId: "Unknown Riot ID",
@@ -347,6 +367,7 @@ async function load() {
 
 function render() {
   if (!state) return;
+  renderUpdate();
   renderHero();
   renderAccounts();
   renderLaunch();
@@ -661,11 +682,72 @@ async function openClient() {
   }
 }
 
+// ---------- Updates ----------
+
+let updateDismissed = "";
+
+function renderUpdate() {
+  const el = $("#update-banner");
+  const u = state.update;
+  if (!u || u.version === updateDismissed) { el.hidden = true; el.replaceChildren(); return; }
+  el.replaceChildren(
+    h("span.update-dot", {}, icon("refresh")),
+    h("span.update-text", { text: t("updateAvailable", u.version) }),
+    h("button.btn.small.primary", { type: "button", onclick: openUpdate }, t("updateDownload")),
+    h("button.update-close", { type: "button", title: t("updateDismiss"), "aria-label": t("updateDismiss"),
+      onclick: () => { updateDismissed = u.version; renderUpdate(); } }, icon("x")));
+  el.hidden = false;
+}
+
+async function openUpdate() {
+  try { await api("/api/open-update", {}); } catch (e) { toast(e.message, "err"); }
+}
+
+async function checkUpdates(verbose) {
+  try {
+    const r = await api("/api/update-check", {});
+    await load();
+    if (verbose) toast(r.newer ? t("updateFound", r.version) : t("upToDate", state.version || r.version));
+  } catch (e) {
+    if (verbose) toast(e.message, "err");
+  }
+}
+
+function updateSection() {
+  const sw = h("input", { type: "checkbox", id: "upd-auto" });
+  sw.checked = !!(state && state.updateCheck);
+  sw.addEventListener("change", async () => {
+    sw.disabled = true;
+    try {
+      await api("/api/settings", { updateCheck: sw.checked });
+      state.updateCheck = sw.checked;
+      if (sw.checked) await checkUpdates(false);
+      else { state.update = null; render(); }
+    } catch (e) {
+      sw.checked = !sw.checked;
+      toast(e.message, "err");
+    }
+    sw.disabled = false;
+  });
+  const btn = h("button.btn.small", { type: "button" }, t("updatesCheckNow"));
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = t("updatesChecking");
+    await checkUpdates(true);
+    btn.disabled = false;
+    btn.textContent = t("updatesCheckNow");
+  });
+  return h("div.updates", {},
+    h("div.updates-head", {}, h("span.updates-title", { text: t("updatesTitle") }), btn),
+    h("label.switch-row", { for: "upd-auto" }, sw, h("span.switch", {}), h("span", { text: t("updatesAuto") })),
+    h("p.updates-note", { text: t("updatesNote") }));
+}
+
 function showHelp() {
   const note = h("div.modal-body", { text: t("helpNote") });
   note.style.marginTop = "14px";
   const legal = h("p.legal", {}, h("b", { text: `Swapr ${state && state.version ? state.version : ""}`.trim() }), " — ", t("disclaimer"));
-  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), legal);
+  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), updateSection(), legal);
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
 }
 

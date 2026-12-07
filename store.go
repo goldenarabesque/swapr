@@ -31,11 +31,12 @@ type Account struct {
 }
 
 type storeData struct {
-	Version    int       `json:"version"`
-	Accounts   []Account `json:"accounts"`
-	Launch     int       `json:"launch"`
-	ClientPath string    `json:"clientPath,omitempty"`
-	Lang       string    `json:"lang,omitempty"`
+	Version     int       `json:"version"`
+	Accounts    []Account `json:"accounts"`
+	Launch      int       `json:"launch"`
+	ClientPath  string    `json:"clientPath,omitempty"`
+	Lang        string    `json:"lang,omitempty"`
+	UpdateCheck bool      `json:"updateCheck,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.

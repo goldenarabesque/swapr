@@ -74,11 +74,38 @@ func (u *UI) Handler() http.Handler {
 		return Result{}, u.sw.Delete(req.ID)
 	})))
 	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
-		if req.Launch == nil {
+		if req.Launch == nil && req.UpdateCheck == nil {
 			return Result{}, errors.New(L("réglage manquant", "missing setting"))
 		}
-		return Result{}, u.sw.SetLaunchOption(*req.Launch)
+		if req.Launch != nil {
+			if err := u.sw.SetLaunchOption(*req.Launch); err != nil {
+				return Result{}, err
+			}
+		}
+		if req.UpdateCheck != nil {
+			return Result{}, u.sw.SetUpdateCheck(*req.UpdateCheck)
+		}
+		return Result{}, nil
 	})))
+	mux.HandleFunc("/api/update-check", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		info, newer, err := u.sw.CheckForUpdate()
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, apiResponse{Error: L("Impossible de joindre GitHub pour vérifier les mises à jour.", "Could not reach GitHub to check for updates.")})
+			return
+		}
+		writeJSON(w, http.StatusOK, struct {
+			OK      bool   `json:"ok"`
+			Newer   bool   `json:"newer"`
+			Version string `json:"version"`
+		}{true, newer, info.Version})
+	}))
+	mux.HandleFunc("/api/open-update", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		if err := u.sw.OpenUpdate(); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
 	mux.HandleFunc("/api/language", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
 		var req apiRequest
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
@@ -196,11 +223,12 @@ func (u *UI) guard(post bool, next http.HandlerFunc) http.HandlerFunc {
 }
 
 type apiRequest struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	CloseGames bool   `json:"closeGames"`
-	Launch     *int   `json:"launch"`
-	Lang       string `json:"lang"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	CloseGames  bool   `json:"closeGames"`
+	Launch      *int   `json:"launch"`
+	Lang        string `json:"lang"`
+	UpdateCheck *bool  `json:"updateCheck"`
 }
 
 type apiResponse struct {

@@ -130,7 +130,7 @@ func TestProfilEtImagesDeCarte(t *testing.T) {
 		t.Fatalf("ouverture tracker : %d", code)
 	}
 	if len(e.sys.opened) != 1 || e.sys.opened[0] != "https://tracker.gg/valorant/profile/riot/Alpha%23EUW/overview" {
-		t.Fatalf("adresse ouverte : %v", e.sys.opened)
+		t.Fatalf("opened address: %v", e.sys.opened)
 	}
 
 	// Another signed-in account's profile is never applied to the wrong account.

@@ -65,6 +65,7 @@ type Switcher struct {
 	progress func(string) // steps shown during an operation
 	changed  func()       // tells the UI it needs to refresh
 	fetching sync.Map     // player-card images currently downloading
+	update   *UpdateInfo  // newer release found by the update check
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -139,6 +140,8 @@ type Status struct {
 	ClientRunning bool          `json:"clientRunning"`
 	Lang          string        `json:"lang"`
 	Version       string        `json:"version"`
+	UpdateCheck   bool          `json:"updateCheck"`
+	Update        *UpdateInfo   `json:"update,omitempty"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -189,7 +192,7 @@ func (s *Switcher) Status() Status {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version}
+	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update}
 	idx := -1
 	if has && ident.PUUID != "" {
 		// The client is open and signed in: it is authoritative.

@@ -124,7 +124,7 @@ var cardVariants = map[string]string{"small": "smallart", "wide": "wideart"}
 var fetchCardImage = func(cardID, kind string) ([]byte, error) {
 	variant, ok := cardVariants[kind]
 	if !ok || !cardIDPattern.MatchString(cardID) {
-		return nil, errors.New("image inconnue")
+		return nil, errors.New("unknown image")
 	}
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Get("https://media.valorant-api.com/playercards/" + cardID + "/" + variant + ".png")
@@ -140,7 +140,7 @@ var fetchCardImage = func(cardID, kind string) ([]byte, error) {
 		return nil, err
 	}
 	if !bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) {
-		return nil, errors.New("ce n'est pas une image PNG")
+		return nil, errors.New("not a PNG image")
 	}
 	return data, nil
 }

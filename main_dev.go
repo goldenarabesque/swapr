@@ -4,7 +4,7 @@ package main
 
 // UI test harness, off Windows: fake Riot Client, fake
 // encryption, simulated delays. Run:
-//   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_PORT=8765)
+//   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_UPDATE=1, DEV_PORT=8765)
 
 import (
 	"bytes"
@@ -123,7 +123,7 @@ func (d *devSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 	p, ok := devProfiles[puuid]
 	return p, ok
 }
-func (d *devSystem) OpenURL(u string) error { fmt.Println("ouverture :", u); return nil }
+func (d *devSystem) OpenURL(u string) error { fmt.Println("open:", u); return nil }
 
 const devYAML = "riot-login:\n  persist:\n    session:\n      cookies:\n        - name: \"ssid\"\n          value: \"SSID-%s\"\n        - name: \"sub\"\n          value: \"%s\"\n"
 
@@ -141,6 +141,13 @@ func main() {
 	}
 	version = "v1.0.0"
 	fetchCardImage = devArt
+	fetchLatestRelease = func() (UpdateInfo, error) {
+		time.Sleep(600 * time.Millisecond)
+		if os.Getenv("DEV_UPDATE") == "1" {
+			return checkRelease("v1.0.4", releasesPage+"tag/v1.0.4")
+		}
+		return checkRelease(version, releasesPage+"tag/"+version)
+	}
 	root, _ := os.MkdirTemp("", "swapr-dev-")
 	riotDir := filepath.Join(root, "Riot Client")
 	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}}
@@ -210,7 +217,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	if os.Getenv("DEV_UPDATE") == "1" {
+		sw.store.data.UpdateCheck = true
+	}
 	u := newUI(sw, "dev", host)
+	sw.StartupUpdateCheck()
 	fmt.Println("http://" + host + "/auth?t=dev")
 	fmt.Println("data:", root, strings.Repeat("-", 3))
 	panic(http.Serve(ln, u.Handler()))
