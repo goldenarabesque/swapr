@@ -142,6 +142,7 @@ type Status struct {
 	Version       string        `json:"version"`
 	UpdateCheck   bool          `json:"updateCheck"`
 	Update        *UpdateInfo   `json:"update,omitempty"`
+	StartMenu     bool          `json:"startMenu"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -192,7 +193,7 @@ func (s *Switcher) Status() Status {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update}
+	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu}
 	idx := -1
 	if has && ident.PUUID != "" {
 		// The client is open and signed in: it is authoritative.

@@ -37,6 +37,9 @@ type storeData struct {
 	ClientPath  string    `json:"clientPath,omitempty"`
 	Lang        string    `json:"lang,omitempty"`
 	UpdateCheck bool      `json:"updateCheck,omitempty"`
+	// Start menu shortcut: on unless turned off; the target it was last written for.
+	NoStartMenu     bool   `json:"noStartMenu,omitempty"`
+	StartMenuTarget string `json:"startMenuTarget,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.

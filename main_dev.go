@@ -5,6 +5,7 @@ package main
 // UI test harness, off Windows: fake Riot Client, fake
 // encryption, simulated delays. Run:
 //   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_UPDATE=1, DEV_PORT=8765)
+//   The Start menu shortcut is faked as a text file in the data folder.
 
 import (
 	"bytes"
@@ -149,6 +150,11 @@ func main() {
 		return checkRelease(version, releasesPage+"tag/"+version)
 	}
 	root, _ := os.MkdirTemp("", "swapr-dev-")
+	// Start menu shortcut: a small text file in the dev folder stands in for the .lnk.
+	startMenuDir = func() (string, error) { return filepath.Join(root, "Start Menu", "Programs"), nil }
+	executablePath = func() (string, error) { return filepath.Join(root, "Apps", "Swapr.exe"), nil }
+	tempDir = func() string { return "" }
+	writeShortcut = func(lnk, target string) error { return os.WriteFile(lnk, []byte(target+"\n"), 0o644) }
 	riotDir := filepath.Join(root, "Riot Client")
 	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}}
 	sw, err := newSwitcher(riotDir, filepath.Join(root, "Swapr"), devCipher{}, sys)
@@ -222,6 +228,9 @@ func main() {
 	}
 	u := newUI(sw, "dev", host)
 	sw.StartupUpdateCheck()
+	if err := sw.SyncStartMenu(); err != nil {
+		fmt.Println("start menu:", err)
+	}
 	fmt.Println("http://" + host + "/auth?t=dev")
 	fmt.Println("data:", root, strings.Repeat("-", 3))
 	panic(http.Serve(ln, u.Handler()))

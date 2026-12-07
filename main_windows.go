@@ -93,6 +93,11 @@ func main() {
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	sw.StartupUpdateCheck() // does nothing unless the user turned it on
+	// Keep the "Swapr" shortcut in the Start menu (unless turned off).
+	go func() {
+		defer func() { _ = recover() }()
+		_ = sw.SyncStartMenu()
+	}()
 
 	url := "http://" + host + "/auth?t=" + token
 	instanceFile := filepath.Join(storeDir, "instance.txt")

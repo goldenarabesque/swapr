@@ -74,7 +74,7 @@ func (u *UI) Handler() http.Handler {
 		return Result{}, u.sw.Delete(req.ID)
 	})))
 	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
-		if req.Launch == nil && req.UpdateCheck == nil {
+		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil {
 			return Result{}, errors.New(L("réglage manquant", "missing setting"))
 		}
 		if req.Launch != nil {
@@ -83,7 +83,17 @@ func (u *UI) Handler() http.Handler {
 			}
 		}
 		if req.UpdateCheck != nil {
-			return Result{}, u.sw.SetUpdateCheck(*req.UpdateCheck)
+			if err := u.sw.SetUpdateCheck(*req.UpdateCheck); err != nil {
+				return Result{}, err
+			}
+		}
+		if req.StartMenu != nil {
+			if err := u.sw.SetStartMenu(*req.StartMenu); err != nil {
+				if errors.Is(err, errFromTemp) {
+					return Result{Warning: err.Error()}, nil // saved; the shortcut comes at the next proper start
+				}
+				return Result{}, err
+			}
 		}
 		return Result{}, nil
 	})))
@@ -229,6 +239,7 @@ type apiRequest struct {
 	Launch      *int   `json:"launch"`
 	Lang        string `json:"lang"`
 	UpdateCheck *bool  `json:"updateCheck"`
+	StartMenu   *bool  `json:"startMenu"`
 }
 
 type apiResponse struct {

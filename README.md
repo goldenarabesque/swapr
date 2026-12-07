@@ -49,6 +49,7 @@ You don't have to trust us: the code is short and readable, and every release is
 
 - Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
 - Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names and cached player card images.
+- A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Help → Start menu**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
 - It never reads browsers, Discord, passwords or any other app's data. It never reads or modifies a running game (it only closes one after you confirm), and never touches Vanguard.
 
 **Every network connection**
@@ -94,6 +95,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
 | `update.go` | Optional update check (latest release on GitHub) |
+| `shortcut.go`, `shortcut_windows.go` | Start menu shortcut (Windows Shell IShellLink, no script) |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
 | `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |

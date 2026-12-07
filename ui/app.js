@@ -28,6 +28,9 @@ const TEXTS = {
     updatesCheckNow: "Vérifier maintenant",
     updatesChecking: "Vérification…",
     updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé automatiquement.",
+    startMenuTitle: "Menu Démarrer",
+    startMenuSwitch: "Afficher Swapr dans le menu Démarrer",
+    startMenuNote: "Ajoute un raccourci « Swapr » à ton menu Démarrer, pour que la recherche Windows affiche Swapr comme une application. Sans droits administrateur, et le raccourci suit le .exe si tu le déplaces. Le désactiver le supprime.",
     upToDate: "Swapr est à jour (%s).",
     updateFound: "La version %s est disponible.",
     sessionActive: "Session active",
@@ -119,6 +122,9 @@ const TEXTS = {
     updatesCheckNow: "Check now",
     updatesChecking: "Checking…",
     updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed automatically.",
+    startMenuTitle: "Start menu",
+    startMenuSwitch: "Show Swapr in the Start menu",
+    startMenuNote: "Adds a “Swapr” shortcut to your Start menu, so Windows search lists Swapr as an app. No admin rights needed, and the shortcut follows the .exe if you move it. Turning this off removes it.",
     upToDate: "Swapr is up to date (%s).",
     updateFound: "Version %s is available.",
     sessionActive: "Active session",
@@ -743,11 +749,32 @@ function updateSection() {
     h("p.updates-note", { text: t("updatesNote") }));
 }
 
+function startMenuSection() {
+  const sw = h("input", { type: "checkbox", id: "start-menu" });
+  sw.checked = !!(state && state.startMenu);
+  sw.addEventListener("change", async () => {
+    sw.disabled = true;
+    try {
+      const r = await api("/api/settings", { startMenu: sw.checked });
+      state.startMenu = sw.checked;
+      if (r && r.warning) toast(r.warning, "err");
+    } catch (e) {
+      sw.checked = !sw.checked;
+      toast(e.message, "err");
+    }
+    sw.disabled = false;
+  });
+  return h("div.updates", {},
+    h("div.updates-head", {}, h("span.updates-title", { text: t("startMenuTitle") })),
+    h("label.switch-row", { for: "start-menu" }, sw, h("span.switch", {}), h("span", { text: t("startMenuSwitch") })),
+    h("p.updates-note", { text: t("startMenuNote") }));
+}
+
 function showHelp() {
   const note = h("div.modal-body", { text: t("helpNote") });
   note.style.marginTop = "14px";
   const legal = h("p.legal", {}, h("b", { text: `Swapr ${state && state.version ? state.version : ""}`.trim() }), " — ", t("disclaimer"));
-  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), updateSection(), legal);
+  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), startMenuSection(), updateSection(), legal);
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
 }
 
