@@ -31,8 +31,8 @@ const TEXTS = {
     startMenuTitle: "Menu Démarrer",
     startMenuSwitch: "Afficher Swapr dans le menu Démarrer",
     startMenuNote: "Ajoute un raccourci « Swapr » à ton menu Démarrer, pour que la recherche Windows affiche Swapr comme une application. Sans droits administrateur, et le raccourci suit le .exe si tu le déplaces. Le désactiver le supprime.",
-    upToDate: "Swapr est à jour (%s).",
-    updateFound: "La version %s est disponible.",
+    updStatusOk: "Vous avez la dernière version · %s",
+    updStatusNew: "La version %s est disponible",
     sessionActive: "Session active",
     noSession: "Aucune session",
     unknownRiotId: "Riot ID inconnu",
@@ -125,8 +125,8 @@ const TEXTS = {
     startMenuTitle: "Start menu",
     startMenuSwitch: "Show Swapr in the Start menu",
     startMenuNote: "Adds a “Swapr” shortcut to your Start menu, so Windows search lists Swapr as an app. No admin rights needed, and the shortcut follows the .exe if you move it. Turning this off removes it.",
-    upToDate: "Swapr is up to date (%s).",
-    updateFound: "Version %s is available.",
+    updStatusOk: "You're on the latest version · %s",
+    updStatusNew: "Version %s is available",
     sessionActive: "Active session",
     noSession: "No session",
     unknownRiotId: "Unknown Riot ID",
@@ -709,14 +709,21 @@ async function openUpdate() {
   try { await api("/api/open-update", {}); } catch (e) { toast(e.message, "err"); }
 }
 
-async function checkUpdates(verbose) {
-  try {
-    const r = await api("/api/update-check", {});
-    await load();
-    if (verbose) toast(r.newer ? t("updateFound", r.version) : t("upToDate", state.version || r.version));
-  } catch (e) {
-    if (verbose) toast(e.message, "err");
-  }
+async function checkUpdates() {
+  const r = await api("/api/update-check", {});
+  await load();
+  return r;
+}
+
+// The result of "Check now", shown in the Updates card: green when Swapr is
+// up to date, red with a Download button when a newer version exists.
+function updateStatus(el, kind, text) {
+  el.className = "upd-status " + kind;
+  const dot = h("span.upd-status-dot", {}, icon(kind === "ok" ? "check" : kind === "new" ? "refresh" : "alert"));
+  const parts = [dot, h("span.upd-status-text", { text })];
+  if (kind === "new") parts.push(h("button.btn.small.primary", { type: "button", onclick: openUpdate }, t("updateDownload")));
+  el.replaceChildren(...parts);
+  el.hidden = false;
 }
 
 function updateSection() {
@@ -727,7 +734,7 @@ function updateSection() {
     try {
       await api("/api/settings", { updateCheck: sw.checked });
       state.updateCheck = sw.checked;
-      if (sw.checked) await checkUpdates(false);
+      if (sw.checked) await checkUpdates().catch(() => {});
       else { state.update = null; render(); }
     } catch (e) {
       sw.checked = !sw.checked;
@@ -735,16 +742,29 @@ function updateSection() {
     }
     sw.disabled = false;
   });
+  const status = h("div.upd-status", { role: "status", "aria-live": "polite" });
+  status.hidden = true;
   const btn = h("button.btn.small", { type: "button" }, t("updatesCheckNow"));
   btn.addEventListener("click", async () => {
     btn.disabled = true;
-    btn.textContent = t("updatesChecking");
-    await checkUpdates(true);
+    btn.classList.add("checking");
+    btn.replaceChildren(icon("refresh"), t("updatesChecking"));
+    status.hidden = true;
+    // a short minimum, so the loading is seen even when GitHub answers at once
+    const pause = new Promise((r) => setTimeout(r, 650));
+    let res = null, err = null;
+    try { res = await checkUpdates(); } catch (e) { err = e; }
+    await pause;
+    if (err) updateStatus(status, "err", err.message);
+    else if (res.newer) updateStatus(status, "new", t("updStatusNew", String(res.version).replace(/^v/i, "")));
+    else updateStatus(status, "ok", t("updStatusOk", state.version || res.version));
+    btn.classList.remove("checking");
+    btn.replaceChildren(t("updatesCheckNow"));
     btn.disabled = false;
-    btn.textContent = t("updatesCheckNow");
   });
   return h("div.updates", {},
     h("div.updates-head", {}, h("span.updates-title", { text: t("updatesTitle") }), btn),
+    status,
     h("label.switch-row", { for: "upd-auto" }, sw, h("span.switch", {}), h("span", { text: t("updatesAuto") })),
     h("p.updates-note", { text: t("updatesNote") }));
 }

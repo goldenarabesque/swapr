@@ -424,3 +424,17 @@ main { overflow-y: auto; padding: 4px 20px 18px; scrollbar-width: thin; scrollba
 .switch-row input:checked + .switch::after { transform: translateX(14px); }
 .switch-row input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
 .updates-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+.btn.checking { cursor: progress; }
+.btn.checking svg { width: 14px; height: 14px; animation: spin .8s linear infinite; }
+.upd-status { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 10px; border-radius: 10px; font-size: 12.8px; font-weight: 600; animation: rise .3s var(--ease); }
+.upd-status[hidden] { display: none; }
+.upd-status-dot { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 8px; }
+.upd-status-dot svg { width: 14px; height: 14px; stroke-width: 2.6; }
+.upd-status-text { flex: 1; min-width: 0; }
+.upd-status.ok { background: var(--ok-soft); color: var(--ok); }
+.upd-status.ok .upd-status-dot { background: rgba(55, 224, 161, .16); }
+.upd-status.new { background: var(--accent-soft); color: var(--text); }
+.upd-status.new .upd-status-dot { background: linear-gradient(150deg, var(--accent), var(--accent-2)); color: #fff; }
+.upd-status.err { background: var(--warn-soft); color: var(--warn); font-weight: 500; }
+.upd-status.err .upd-status-dot { background: rgba(255, 182, 72, .16); }
+@media (prefers-reduced-motion: reduce) { .btn.checking svg { animation-duration: 2s; } }
