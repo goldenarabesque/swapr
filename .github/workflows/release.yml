@@ -4,6 +4,8 @@ name: Release
 # tag such as v1.0.0, then Publish. This workflow then builds Swapr.exe from
 # that exact source code and attaches it to the release, so anyone can check
 # that the download matches the code (SHA-256 checksums + GitHub attestation).
+# It then opens the matching update on WinGet (winget install majhul.Swapr),
+# if the WINGET_TOKEN secret is set.
 
 on:
   release:
@@ -51,3 +53,36 @@ jobs:
         run: |
           gh release upload "$GITHUB_REF_NAME" --clobber \
             dist/Swapr.exe "dist/Swapr-${GITHUB_REF_NAME}-windows-x64.zip" dist/SHA256SUMS.txt
+
+  # Opens a pull request on microsoft/winget-pkgs for the new version, from the
+  # goldenarabesque/winget-pkgs fork, with Komac (through WinGet Releaser).
+  # Needs a repository secret WINGET_TOKEN: a classic personal access token with
+  # the public_repo scope (fine-grained tokens aren't supported by Komac).
+  # Skipped for pre-releases, and when the secret isn't set.
+  winget:
+    needs: release
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check the WinGet token
+        id: token
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$WINGET_TOKEN" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::WINGET_TOKEN isn't set: skipping the WinGet update."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the WinGet update
+        if: steps.token.outputs.set == 'true'
+        # WinGet Releaser v2, pinned to a commit
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
+        with:
+          identifier: majhul.Swapr
+          installers-regex: '^Swapr\.exe$'
+          release-notes-url: ${{ github.event.release.html_url }}
+          token: ${{ secrets.WINGET_TOKEN }}
