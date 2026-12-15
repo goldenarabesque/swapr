@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"image/color"
 	"net/http"
@@ -143,4 +144,57 @@ func TestWatchClosedEveryTime(t *testing.T) {
 		stop()
 		waitFor(i)
 	}
+}
+
+func TestShowSettingsReachesTheWindow(t *testing.T) {
+	_, u, base, c := startUI(t)
+	resp, err := c.Get(base + "/auth?t=jeton-secret")
+	must(t, err)
+	resp.Body.Close()
+
+	// Asked while no window is open: the next window gets it.
+	u.ShowSettings()
+	events := func() (<-chan string, context.CancelFunc) {
+		ctx, cancel := context.WithCancel(context.Background())
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/events", nil)
+		r, err := (&http.Client{Jar: c.Jar}).Do(req)
+		must(t, err)
+		got := make(chan string, 8)
+		go func() {
+			sc := bufio.NewScanner(r.Body)
+			for sc.Scan() {
+				if name, ok := strings.CutPrefix(sc.Text(), "event: "); ok {
+					got <- name
+				}
+			}
+		}()
+		return got, func() { cancel(); r.Body.Close() }
+	}
+	expect := func(got <-chan string, want string) {
+		t.Helper()
+		select {
+		case name := <-got:
+			if name != want {
+				t.Fatalf("event %q, want %q", name, want)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("no %q event", want)
+		}
+	}
+	got, stop := events()
+	expect(got, "settings")
+
+	// Asked while it is open: sent right away.
+	u.ShowSettings()
+	expect(got, "settings")
+	stop()
+
+	// Only once: a later window does not get it again.
+	for u.Windows() > 0 {
+		time.Sleep(50 * time.Millisecond)
+	}
+	got2, stop2 := events()
+	defer stop2()
+	u.broadcast("refresh", "")
+	expect(got2, "refresh")
 }

@@ -4,7 +4,7 @@ package main
 
 // UI test harness, off Windows: fake Riot Client, fake
 // encryption, simulated delays. Run:
-//   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_UPDATE=1, DEV_PORT=8765)
+//   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_UPDATE=1, DEV_SETTINGS=1, DEV_PORT=8765)
 //   The Start menu shortcut, the jump list and the "open with Windows"
 //   registry value are faked as text files in the data folder.
 
@@ -257,6 +257,9 @@ func main() {
 				fmt.Println("jump list:", err)
 			}
 		}()
+	}
+	if os.Getenv("DEV_SETTINGS") == "1" {
+		u.ShowSettings() // as "Settings" in the menu next to the clock
 	}
 	sw.StartupUpdateCheck()
 	if err := sw.SyncStartMenu(); err != nil {

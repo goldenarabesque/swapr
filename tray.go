@@ -11,10 +11,17 @@ import (
 // Notification area icon (next to the clock).
 //
 // While Swapr runs, its icon sits next to the clock. Right-click it for your
-// accounts (each with its player card, the current one ticked): one click
-// switches, like the taskbar jump list. Closing the window keeps Swapr there;
-// "Quit" in that menu really closes it. tray_windows.go draws it; this file
+// accounts (each with its player card, the current one in bold): one click
+// switches, like the taskbar jump list. Then Open Swapr, Settings and Quit.
+// Closing the window keeps Swapr there; "Quit" really closes it. tray_windows.go draws it; this file
 // prepares what it shows, so it can be tested anywhere.
+
+// trayActions: what the icon's menu does.
+type trayActions struct {
+	Open     func()          // open the window, or bring it to the front
+	Settings func()          // the same, on the settings
+	Switch   func(id string) // switch to an account
+}
 
 type trayAccount struct {
 	ID      string

@@ -6,6 +6,8 @@ const TEXTS = {
   fr: {
     tagline: "Un clic, un autre compte",
     helpTitle: "Comment ça marche",
+    settingsTitle: "Paramètres",
+    close: "Fermer",
     myAccounts: "Mes comptes",
     add: "Ajouter",
     launchLabel: "Ouvrir après le changement",
@@ -104,6 +106,8 @@ const TEXTS = {
   en: {
     tagline: "One click, another account",
     helpTitle: "How it works",
+    settingsTitle: "Settings",
+    close: "Close",
     myAccounts: "My accounts",
     add: "Add",
     launchLabel: "Open after switching",
@@ -277,6 +281,7 @@ const ICONS = {
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
   play: '<rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/>',
   stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5v2h-11v-2L10 9z"/><path d="M12 14.5V21"/>',
   tray: '<rect x="3" y="14.5" width="18" height="6" rx="2"/><circle cx="16.5" cy="17.5" r="1.2" class="fill"/><path d="M12 3.5v7m-3-3 3 3 3-3"/>',
 };
@@ -378,6 +383,7 @@ async function load() {
       applyStaticTexts();
     }
     render();
+    if (settingsWanted) settingsAsked();
   } catch { /* the "connection lost" screen handles it */ }
 }
 
@@ -813,8 +819,29 @@ function showHelp() {
   const note = h("div.modal-body", { text: t("helpNote") });
   note.style.marginTop = "14px";
   const legal = h("p.legal", {}, h("b", { text: `Swapr ${state && state.version ? state.version : ""}`.trim() }), " — ", t("disclaimer"));
-  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), windowsSection(), updateSection(), legal);
+  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), legal);
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
+}
+
+// Settings: Windows (Start menu, open with Windows) and updates. Also opened
+// from "Settings" in the menu of the icon next to the clock.
+let settingsOpen = false;
+async function showSettings() {
+  if (settingsOpen) return;
+  settingsOpen = true;
+  const node = h("div.settings", {}, windowsSection(), updateSection());
+  await dialog({ ic: "gear", title: t("settingsTitle"), node, confirm: t("close"), alert: true });
+  settingsOpen = false;
+}
+
+// Asked by Swapr (menu next to the clock): wait for the state, and don't
+// cover a dialog or an operation in progress.
+let settingsWanted = false;
+function settingsAsked() {
+  settingsWanted = true;
+  if (!state || busy || !$("#modal-root").hidden) return;
+  settingsWanted = false;
+  showSettings();
 }
 
 // ---------- Choice of what opens ----------
@@ -848,6 +875,7 @@ for (const b of document.querySelectorAll("#launch button")) {
 applyStaticTexts();
 $("#add-btn").addEventListener("click", addAccount);
 $("#help-btn").addEventListener("click", showHelp);
+$("#settings-btn").addEventListener("click", showSettings);
 for (const b of document.querySelectorAll("#lang button")) b.addEventListener("click", () => setLanguage(b.dataset.l));
 document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
 window.addEventListener("focus", () => { if (!busy) load(); });
@@ -857,6 +885,7 @@ function connectEvents() {
   let failures = 0;
   es.addEventListener("progress", (e) => { $("#busy-step").textContent = e.data; });
   es.addEventListener("refresh", () => { if (!busy) load(); });
+  es.addEventListener("settings", settingsAsked);
   es.onopen = () => { failures = 0; $("#offline").hidden = true; };
   es.onerror = () => { failures += 1; if (failures >= 3) $("#offline").hidden = false; };
 }

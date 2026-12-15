@@ -32,12 +32,13 @@ type UI struct {
 	token string
 	host  string // "127.0.0.1:port"
 
-	mu      sync.Mutex
-	subs    map[chan sseEvent]struct{}
-	conns   int
-	ever    bool
-	static  http.Handler
-	opMutex sync.Mutex // only one long operation at a time
+	mu       sync.Mutex
+	subs     map[chan sseEvent]struct{}
+	conns    int
+	ever     bool
+	settings time.Time // "open the settings" waiting for a window, asked at
+	static   http.Handler
+	opMutex  sync.Mutex // only one long operation at a time
 
 	// OnChange runs after anything that may change the accounts (refreshes
 	// the taskbar jump list and the tray menu). Set before serving.
@@ -338,6 +339,10 @@ func (u *UI) handleEvents(w http.ResponseWriter, r *http.Request) {
 	u.subs[ch] = struct{}{}
 	u.conns++
 	u.ever = true
+	if !u.settings.IsZero() && time.Since(u.settings) < time.Minute {
+		ch <- sseEvent{"settings", ""} // asked before this window was open
+	}
+	u.settings = time.Time{}
 	u.mu.Unlock()
 	defer func() {
 		u.mu.Lock()
@@ -373,6 +378,20 @@ func (u *UI) broadcast(name, data string) {
 		case ch <- sseEvent{name, data}:
 		default:
 		}
+	}
+}
+
+// ShowSettings asks the open window to show its settings, or the next
+// window to open (within a minute).
+func (u *UI) ShowSettings() {
+	u.mu.Lock()
+	open := u.conns > 0
+	if !open {
+		u.settings = time.Now()
+	}
+	u.mu.Unlock()
+	if open {
+		u.broadcast("settings", "")
 	}
 }
 

@@ -124,7 +124,11 @@ func main() {
 
 	// The icon next to the clock. Without it (it should not happen), Swapr
 	// closes with its window, as it used to.
-	tr, trayErr := newTray(sw, windows.show, func(id string) { jumpSwitch(url, id, askYesNo, tellBox) })
+	tr, trayErr := newTray(sw, trayActions{
+		Open:     windows.show,
+		Settings: func() { ui.ShowSettings(); windows.show() },
+		Switch:   func(id string) { jumpSwitch(url, id, askYesNo, tellBox) },
+	})
 	ui.OnShow = windows.show
 	ui.OnChange = func() { // accounts changed: rewrite the jump list and the icon's menu
 		background(sw.SyncJumpList)

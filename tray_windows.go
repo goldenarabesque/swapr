@@ -98,9 +98,10 @@ const (
 	swRestore = 9
 	asfwAny   = 0xFFFFFFFF
 
-	cmdOpen    = 1
-	cmdQuit    = 2
-	cmdAccount = 100 // + index of the account
+	cmdOpen     = 1
+	cmdQuit     = 2
+	cmdSettings = 3
+	cmdAccount  = 100 // + index of the account
 )
 
 type wndClassEx struct {
@@ -186,8 +187,7 @@ type tray struct {
 	taskbarCreated uintptr
 	sw             *Switcher
 	cards          trayCards
-	onOpen         func()          // open (or bring forward) the window
-	onSwitch       func(id string) // switch to an account
+	actions        trayActions
 
 	refreshMu sync.Mutex
 	mu        sync.Mutex
@@ -204,12 +204,12 @@ var (
 
 // newTray adds Swapr's icon next to the clock. Call it on the (locked) OS
 // thread that will then call run.
-func newTray(sw *Switcher, onOpen func(), onSwitch func(id string)) (*tray, error) {
+func newTray(sw *Switcher, actions trayActions) (*tray, error) {
 	if theTray != nil {
 		return nil, errors.New("tray already created")
 	}
 	allowDarkMenus()
-	t := &tray{sw: sw, onOpen: onOpen, onSwitch: onSwitch}
+	t := &tray{sw: sw, actions: actions}
 	theTray = t
 	inst, _, _ := procGetModuleHandleW.Call(0)
 	class := u16("SwaprTray")
@@ -309,7 +309,7 @@ func (t *tray) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 		switch lParam & 0xFFFF { // the mouse message
 		case wmLButtonUp:
 			procSetForegroundWindow.Call(hwnd) // lets Swapr bring its window to the front
-			go t.onOpen()
+			go t.actions.Open()
 		case wmRButtonUp, wmContextMenu:
 			t.showMenu()
 		}
@@ -350,7 +350,7 @@ func (t *tray) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	return r
 }
 
-// showMenu: the accounts (current one ticked), Open Swapr, Quit.
+// showMenu: the accounts (the current one in bold), Open Swapr, Settings, Quit.
 func (t *tray) showMenu() {
 	accounts := t.snapshot()
 	menu, _, _ := procCreatePopupMenu.Call()
@@ -390,12 +390,16 @@ func (t *tray) showMenu() {
 		}
 		var state uint32
 		if a.Current {
-			state = mfsChecked
+			// In bold (and ticked, which Windows only draws for entries
+			// without a picture).
+			state = mfsChecked | mfsDefault
 		}
 		item(cmdAccount+uint32(i), menuLabel(a.Name), state, bmp)
 	}
 	insert(&menuItemInfo{fMask: miimFType, fType: mftSep})
-	item(cmdOpen, L("Ouvrir Swapr", "Open Swapr"), mfsDefault, 0)
+	item(cmdOpen, L("Ouvrir Swapr", "Open Swapr"), 0, 0)
+	item(cmdSettings, L("Paramètres", "Settings"), 0, 0)
+	insert(&menuItemInfo{fMask: miimFType, fType: mftSep})
 	item(cmdQuit, L("Quitter", "Quit"), 0, 0)
 
 	var pt point
@@ -407,11 +411,13 @@ func (t *tray) showMenu() {
 
 	switch {
 	case cmd == cmdOpen:
-		go t.onOpen()
+		go t.actions.Open()
+	case cmd == cmdSettings:
+		go t.actions.Settings()
 	case cmd == cmdQuit:
 		t.quit()
 	case cmd >= cmdAccount && int(cmd-cmdAccount) < len(accounts):
-		go t.onSwitch(accounts[cmd-cmdAccount].ID)
+		go t.actions.Switch(accounts[cmd-cmdAccount].ID)
 	}
 }
 

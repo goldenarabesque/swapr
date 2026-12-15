@@ -17,12 +17,12 @@
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
 - **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
-- **Lives next to the clock**: closing the window keeps Swapr in the notification area. Right-click its icon to see your accounts, each with its player card and the current one ticked, and switch in one click. **Quit** in that menu closes it for good.
+- **Lives next to the clock**: closing the window keeps Swapr in the notification area. Right-click its icon to see your accounts, each with its player card and the current one in bold, and switch in one click. The same menu has **Open Swapr**, **Settings** and **Quit**, which closes it for good.
 - **Switch from the taskbar too**: pin Swapr to the taskbar and right-click its icon for the same list.
-- **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in Help. Swapr opens its window and puts its icon next to the clock as soon as you sign in.
+- **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in **Settings** (the gear button, also in the icon's menu). Swapr opens its window and puts its icon next to the clock as soon as you sign in.
 - **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
-- **Optional update alerts**: turn on **Check at startup** in Help to see a banner when a new version is out. Nothing is installed automatically.
+- **Optional update alerts**: turn on **Check at startup** in **Settings** to see a banner when a new version is out. Nothing is installed automatically.
 - **No installer, no account, no telemetry**: one .exe, open source.
 - **French and English**: follows your Windows language.
 
@@ -55,7 +55,7 @@ You don't have to trust us: the code is short and readable, and every release is
 
 - Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
 - Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names and cached player card images.
-- A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Help → Windows**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
+- A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Settings**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
 - Its taskbar jump list (the accounts you see when you right-click Swapr pinned to the taskbar), written through the Windows Shell like any app's. It holds account names and Riot IDs only, never a session. Small `.ico` copies of the player cards sit next to the cached images.
 - Only if you turn on **Open Swapr when Windows starts** (off by default): a `Swapr` value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, the per-user list Task Manager shows under **Startup apps**. Turning the option off deletes it.
 - It never reads browsers, Discord, passwords or any other app's data. It never reads or modifies a running game (it only closes one after you confirm), and never touches Vanguard.
@@ -68,7 +68,7 @@ You don't have to trust us: the code is short and readable, and every release is
 | `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), and to ask the Riot Client to close cleanly. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
 | `tracker.gg` | Opened in your browser, only when you click **tracker.gg stats**. |
-| `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Help: reads the version number of the latest Swapr release. Nothing about you or your accounts is sent. |
+| `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Settings: reads the version number of the latest Swapr release. Nothing about you or your accounts is sent. |
 
 No telemetry, no analytics. Update checks are off unless you turn them on.
 
