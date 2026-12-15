@@ -32,8 +32,9 @@ const TEXTS = {
     startMenuSwitch: "Afficher Swapr dans le menu Démarrer",
     startMenuNote: "Ajoute un raccourci « Swapr » à ton menu Démarrer, pour que la recherche Windows affiche Swapr comme une application. Sans droits administrateur, et le raccourci suit le .exe si tu le déplaces. Le désactiver le supprime.",
     startupSwitch: "Ouvrir Swapr au démarrage de Windows",
-    startupNote: "Swapr s'ouvre quand tu te connectes à Windows, prêt à choisir un compte. Tu peux aussi le couper dans le Gestionnaire des tâches, onglet Applications de démarrage.",
-    jumpTip: "Épingle Swapr à la barre des tâches : un clic droit sur son icône affiche tes comptes, et un clic bascule sans ouvrir la fenêtre.",
+    startupNote: "Quand tu te connectes à Windows, Swapr ouvre sa fenêtre et place son icône près de l'horloge. Tu peux aussi le couper dans le Gestionnaire des tâches, onglet Applications de démarrage.",
+    trayTip: "Fermer la fenêtre ne quitte pas Swapr : il reste près de l'horloge. Clic droit sur son icône pour changer de compte en un clic, ou pour quitter.",
+    jumpTip: "Tu peux aussi épingler Swapr à la barre des tâches : un clic droit sur son icône affiche tes comptes.",
     updStatusOk: "Vous avez la dernière version · %s",
     updStatusNew: "La version %s est disponible",
     sessionActive: "Session active",
@@ -129,8 +130,9 @@ const TEXTS = {
     startMenuSwitch: "Show Swapr in the Start menu",
     startMenuNote: "Adds a “Swapr” shortcut to your Start menu, so Windows search lists Swapr as an app. No admin rights needed, and the shortcut follows the .exe if you move it. Turning this off removes it.",
     startupSwitch: "Open Swapr when Windows starts",
-    startupNote: "Swapr opens when you sign in to Windows, ready to pick an account. You can also turn it off in Task Manager, under Startup apps.",
-    jumpTip: "Pin Swapr to the taskbar: right-click its icon to see your accounts, and one click switches without opening the window.",
+    startupNote: "When you sign in to Windows, Swapr opens its window and puts its icon next to the clock. You can also turn it off in Task Manager, under Startup apps.",
+    trayTip: "Closing the window doesn't quit Swapr: it stays next to the clock. Right-click its icon to switch accounts in one click, or to quit.",
+    jumpTip: "You can also pin Swapr to the taskbar: right-click its icon to see your accounts.",
     updStatusOk: "You're on the latest version · %s",
     updStatusNew: "Version %s is available",
     sessionActive: "Active session",
@@ -276,6 +278,7 @@ const ICONS = {
   play: '<rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/>',
   stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5v2h-11v-2L10 9z"/><path d="M12 14.5V21"/>',
+  tray: '<rect x="3" y="14.5" width="18" height="6" rx="2"/><circle cx="16.5" cy="17.5" r="1.2" class="fill"/><path d="M12 3.5v7m-3-3 3 3 3-3"/>',
 };
 
 function icon(name) {
@@ -802,6 +805,7 @@ function windowsSection() {
     h("p.updates-note", { text: t("startMenuNote") }),
     settingSwitch("startup", "startupSwitch"),
     h("p.updates-note", { text: t("startupNote") }),
+    h("p.jump-tip", {}, icon("tray"), h("span", { text: t("trayTip") })),
     h("p.jump-tip", {}, icon("pin"), h("span", { text: t("jumpTip") })));
 }
 

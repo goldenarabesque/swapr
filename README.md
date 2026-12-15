@@ -17,8 +17,9 @@
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
 - **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
-- **Switch from the taskbar**: pin Swapr to the taskbar, right-click its icon and pick an account. Swapr switches without opening its window, and each account shows its player card.
-- **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in Help, and Swapr is ready to pick an account as soon as you sign in.
+- **Lives next to the clock**: closing the window keeps Swapr in the notification area. Right-click its icon to see your accounts, each with its player card and the current one ticked, and switch in one click. **Quit** in that menu closes it for good.
+- **Switch from the taskbar too**: pin Swapr to the taskbar and right-click its icon for the same list.
+- **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in Help. Swapr opens its window and puts its icon next to the clock as soon as you sign in.
 - **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
 - **Optional update alerts**: turn on **Check at startup** in Help to see a banner when a new version is out. Nothing is installed automatically.
@@ -42,7 +43,7 @@ Windows builds of Swapr will be Authenticode-signed through the [SignPath Founda
 2. In Swapr, click **Save**. The Riot ID (Name#TAG) is suggested as the account name.
 3. To add another account, click **Add an account**: the Riot Client reopens on the sign-in screen. Sign in (again with **Stay signed in**), then click **Save**.
 4. To switch, click **Play** on an account's card (or double-click it). The bar at the bottom picks what opens next: Riot Client, VALORANT, LoL or nothing.
-5. Even faster: pin Swapr to the taskbar (right-click Swapr in the Start menu → **Pin to taskbar**). Right-click its icon and click an account: Swapr switches in the background and opens what you picked in step 4. If a game is open, it asks before closing it.
+5. Even faster: right-click Swapr's icon next to the clock (or Swapr pinned to the taskbar) and click an account. Swapr switches in the background and opens what you picked in step 4. If a game is open, it asks before closing it. On Windows 11, drag the icon out of the **^** overflow to keep it in sight.
 
 > **Never click “Sign out” in the Riot Client.** Riot then invalidates that account's saved session. Always switch through Swapr.
 
@@ -103,6 +104,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
 | `update.go` | Optional update check (latest release on GitHub) |
 | `shortcut.go`, `shortcut_windows.go` | Start menu shortcut (Windows Shell IShellLink, no script) |
+| `tray.go`, `tray_windows.go` | Icon next to the clock and its menu (Shell_NotifyIcon, plain Win32) |
 | `jumplist.go`, `jumplist_windows.go`, `jumpswitch.go`, `icon.go` | Taskbar jump list (ICustomDestinationList), `--switch` handed to the running Swapr through its local API, player-card icons |
 | `startup.go`, `startup_windows.go` | Open Swapr when Windows starts (per-user Run registry value) |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |

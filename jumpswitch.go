@@ -14,14 +14,15 @@ import (
 	"time"
 )
 
-// Switching from the jump list.
+// Switching from the jump list or the icon next to the clock.
 //
 // A jump list entry starts Swapr.exe with "--switch <account id>". The switch
 // always goes through the Swapr instance's own local API (/api/switch), the
 // same way as a click in the window: if Swapr is already running, the new
 // process hands the switch to it and quits; otherwise it becomes the instance
-// itself, without opening a window. There is no window to show messages, so
-// questions and errors appear in small Windows message boxes.
+// itself, next to the clock, without opening a window. The icon's menu uses
+// the same path. There is no window to show messages, so questions and
+// errors appear in small Windows message boxes.
 
 // instanceURL reads the address of the running Swapr (instance.txt).
 func instanceURL(storeDir string) string {
@@ -35,23 +36,22 @@ func instanceURL(storeDir string) string {
 	return ""
 }
 
-// postSwitch asks the Swapr instance at addr (its "/auth?t=…" address) to
-// switch to account id.
-func postSwitch(addr, id string, closeGames bool) (apiResponse, error) {
+// postAPI sends a request to the local API of the Swapr instance at addr
+// (its "/auth?t=…" address), as its own window would.
+func postAPI(addr, path string, body any, timeout time.Duration) (apiResponse, error) {
 	u, err := url.Parse(addr)
 	if err != nil || u.Scheme != "http" || !strings.HasPrefix(u.Host, "127.0.0.1:") || u.Query().Get("t") == "" {
 		return apiResponse{}, errors.New(L("adresse de Swapr invalide", "invalid Swapr address"))
 	}
-	body, _ := json.Marshal(map[string]any{"id": id, "closeGames": closeGames})
-	req, err := http.NewRequest(http.MethodPost, "http://"+u.Host+"/api/switch", bytes.NewReader(body))
+	raw, _ := json.Marshal(body)
+	req, err := http.NewRequest(http.MethodPost, "http://"+u.Host+path, bytes.NewReader(raw))
 	if err != nil {
 		return apiResponse{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Swapr", "1")
 	req.AddCookie(&http.Cookie{Name: cookieName, Value: u.Query().Get("t")})
-	// Closing the Riot Client and a game can take a while.
-	client := &http.Client{Timeout: 3 * time.Minute, Transport: &http.Transport{Proxy: nil}}
+	client := &http.Client{Timeout: timeout, Transport: &http.Transport{Proxy: nil}}
 	resp, err := client.Do(req)
 	if err != nil {
 		return apiResponse{}, err
@@ -62,6 +62,22 @@ func postSwitch(addr, id string, closeGames bool) (apiResponse, error) {
 		return apiResponse{}, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return r, nil
+}
+
+// postSwitch asks the Swapr instance at addr to switch to account id.
+// Closing the Riot Client and a game can take a while.
+func postSwitch(addr, id string, closeGames bool) (apiResponse, error) {
+	return postAPI(addr, "/api/switch", map[string]any{"id": id, "closeGames": closeGames}, 3*time.Minute)
+}
+
+// postShow asks the Swapr instance at addr to bring its window to the front
+// (or to open one).
+func postShow(addr string) error {
+	r, err := postAPI(addr, "/api/show", map[string]any{}, 10*time.Second)
+	if err == nil && !r.OK {
+		err = errors.New(r.Error)
+	}
+	return err
 }
 
 // jumpSwitch performs a switch asked from the jump list. ask shows a yes/no

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -20,13 +21,19 @@ import (
 
 // Fonctionnement :
 //  1. the .exe starts the engine and a small server on 127.0.0.1 (random port, secret token);
-//  2. it opens the UI in a Microsoft Edge app window (no address
-//     bar, with a separate profile in %LocalAppData%\Swapr\Window);
-//  3. when you close the window, the .exe exits too.
+//  2. it puts its icon next to the clock (tray.go) and opens the UI in a
+//     Microsoft Edge app window (no address bar, with a separate profile in
+//     %LocalAppData%\Swapr\Window);
+//  3. closing the window keeps Swapr next to the clock; "Quit" in the icon's
+//     menu closes it for good.
 //
 // Command line (written by Swapr itself):
 //   --switch <id>  switch to that account without opening the window (taskbar jump list)
 //   --startup      opened by Windows at sign-in ("Open Swapr when Windows starts")
+
+// The icon next to the clock lives on the main OS thread (Windows ties a
+// window and its messages to the thread that created it).
+func init() { runtime.LockOSThread() }
 
 func main() {
 	if procSetDefaultDllDirectories.Find() == nil {
@@ -58,8 +65,8 @@ func main() {
 		local = filepath.Join(home, "AppData", "Local")
 	}
 
-	// Single instance: if the app is already running, just reopen its window
-	// (or, from the jump list, hand it the switch).
+	// Single instance: if the app is already running, bring its window to
+	// the front (or, from the jump list, hand it the switch).
 	_, _, mutexErr := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(u16(`Local\Swapr-instance-unique`))))
 	if errors.Is(mutexErr, syscall.ERROR_ALREADY_EXISTS) {
 		if jumpID != "" {
@@ -76,6 +83,10 @@ func main() {
 			return
 		}
 		if url := instanceURL(storeDir); url != "" {
+			allowForeground()
+			if postShow(url) == nil {
+				return
+			}
 			if _, err := openWindow(url, local); err == nil {
 				return
 			}
@@ -107,8 +118,21 @@ func main() {
 	}
 	token := hex.EncodeToString(secret)
 	host := ln.Addr().String()
+	url := "http://" + host + "/auth?t=" + token
 	ui := newUI(sw, token, host)
-	ui.OnChange = func() { background(sw.SyncJumpList) } // accounts changed: rewrite the jump list
+	windows := &appWindows{url: url, local: local, ui: ui}
+
+	// The icon next to the clock. Without it (it should not happen), Swapr
+	// closes with its window, as it used to.
+	tr, trayErr := newTray(sw, windows.show, func(id string) { jumpSwitch(url, id, askYesNo, tellBox) })
+	ui.OnShow = windows.show
+	ui.OnChange = func() { // accounts changed: rewrite the jump list and the icon's menu
+		background(sw.SyncJumpList)
+		if tr != nil {
+			background(tr.refresh)
+		}
+	}
+
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	if jumpID == "" {
@@ -120,39 +144,104 @@ func main() {
 	background(sw.SyncJumpList)
 	background(sw.SyncStartup)
 
-	url := "http://" + host + "/auth?t=" + token
 	instanceFile := filepath.Join(storeDir, "instance.txt")
 	_ = os.WriteFile(instanceFile, []byte(url), 0o600)
 	defer os.Remove(instanceFile)
 
-	if jumpID != "" {
+	switch {
+	case trayErr != nil && jumpID != "":
 		// Started from the jump list: switch without a window, then quit,
 		// unless the window was opened in the meantime.
 		jumpSwitch(url, jumpID, askYesNo, tellBox)
 		ui.WaitClosed(1500*time.Millisecond, 4*time.Second)
-		waitBackground(5 * time.Second) // let the jump list be rewritten
-		sw.mu.Lock()
-		_ = srv.Close()
-		return
-	}
 
-	window, err := openWindow(url, local)
-	if err != nil {
-		messageBox(L("Impossible d'ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
-		return
-	}
+	case trayErr != nil:
+		if err := windows.open(); err != nil {
+			messageBox(L("Impossible d'ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
+			return
+		}
+		if !ui.WaitClosed(90*time.Second, 4*time.Second) {
+			messageBox(windowMissing(), mbIconWarning)
+		}
 
-	if !ui.WaitClosed(90*time.Second, 4*time.Second) {
-		messageBox(L("La fenêtre de Swapr ne s'est pas ouverte.\n\nVérifie que Microsoft Edge est installé, puis relance l'appli.",
-			"The Swapr window did not open.\n\nCheck that Microsoft Edge is installed, then start the app again."), mbIconWarning)
+	default:
+		if jumpID != "" {
+			// From the jump list: switch without a window, Swapr stays next to the clock.
+			go jumpSwitch(url, jumpID, askYesNo, tellBox)
+		} else {
+			if err := windows.open(); err != nil {
+				messageBox(L("Impossible d'ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
+			}
+			go func() {
+				if !ui.WaitOpened(90 * time.Second) {
+					messageBox(windowMissing(), mbIconWarning)
+				}
+			}()
+		}
+		// The first time the window closes, say that Swapr is still there.
+		go ui.WatchClosed(4*time.Second, func() {
+			if sw.TakeTrayHint() {
+				tr.showHint()
+			}
+		})
+		tr.run() // until "Quit" in the icon's menu
 	}
 
 	// Let an ongoing operation (a switch, say) finish before quitting.
 	waitBackground(5 * time.Second)
 	sw.mu.Lock()
 	_ = srv.Close()
-	if window != nil {
-		_ = window.Kill() // only the Edge process we launched, with our separate profile
+	windows.close()
+}
+
+func windowMissing() string {
+	return L("La fenêtre de Swapr ne s'est pas ouverte.\n\nVérifie que Microsoft Edge est installé, puis relance l'appli.",
+		"The Swapr window did not open.\n\nCheck that Microsoft Edge is installed, then start the app again.")
+}
+
+// appWindows opens Swapr's window, or brings it to the front if it is open.
+type appWindows struct {
+	url, local string
+	ui         *UI
+
+	mu     sync.Mutex
+	opened time.Time     // last time a window was asked for
+	procs  []*os.Process // Edge processes started by Swapr (separate profile)
+}
+
+func (w *appWindows) show() {
+	if h := findAppWindow(); h != 0 {
+		focusWindow(h)
+		return
+	}
+	w.mu.Lock()
+	recent := time.Since(w.opened) < 4*time.Second && w.ui.Windows() == 0
+	w.mu.Unlock()
+	if !recent { // else one is already on its way (double click)
+		_ = w.open()
+	}
+}
+
+func (w *appWindows) open() error {
+	p, err := openWindow(w.url, w.local)
+	if err != nil {
+		return err
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.opened = time.Now()
+	if p != nil {
+		w.procs = append(w.procs, p)
+	}
+	return nil
+}
+
+// close ends the Edge processes Swapr started (only its separate profile).
+func (w *appWindows) close() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, p := range w.procs {
+		_ = p.Kill()
 	}
 }
 

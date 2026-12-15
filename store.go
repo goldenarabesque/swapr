@@ -40,6 +40,8 @@ type storeData struct {
 	// Start menu shortcut: on unless turned off; the target it was last written for.
 	NoStartMenu     bool   `json:"noStartMenu,omitempty"`
 	StartMenuTarget string `json:"startMenuTarget,omitempty"`
+	// The "Swapr is still near the clock" notice was shown (once).
+	TrayHintShown bool `json:"trayHintShown,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.

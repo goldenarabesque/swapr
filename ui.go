@@ -40,8 +40,11 @@ type UI struct {
 	opMutex sync.Mutex // only one long operation at a time
 
 	// OnChange runs after anything that may change the accounts (refreshes
-	// the taskbar jump list). Set before serving.
+	// the taskbar jump list and the tray menu). Set before serving.
 	OnChange func()
+	// OnShow brings the window to the front, or opens one (/api/show, asked
+	// by a second Swapr.exe). Set before serving.
+	OnShow func()
 }
 
 func newUI(sw *Switcher, token, host string) *UI {
@@ -146,6 +149,14 @@ func (u *UI) Handler() http.Handler {
 		if u.OnChange != nil {
 			u.OnChange() // the jump list follows the language
 		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
+	mux.HandleFunc("/api/show", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		if u.OnShow == nil {
+			writeJSON(w, http.StatusNotImplemented, apiResponse{Error: "no window"})
+			return
+		}
+		go u.OnShow()
 		writeJSON(w, http.StatusOK, apiResponse{OK: true})
 	}))
 	mux.HandleFunc("/api/open-client", u.guard(true, u.op(func(req apiRequest) (Result, error) {
@@ -362,6 +373,43 @@ func (u *UI) broadcast(name, data string) {
 		case ch <- sseEvent{name, data}:
 		default:
 		}
+	}
+}
+
+// Windows: how many windows are open right now.
+func (u *UI) Windows() int {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.conns
+}
+
+// WaitOpened waits until a window connects; false after timeout.
+func (u *UI) WaitOpened(timeout time.Duration) bool {
+	for start := time.Now(); time.Since(start) < timeout; time.Sleep(150 * time.Millisecond) {
+		if u.Windows() > 0 {
+			return true
+		}
+	}
+	return u.Windows() > 0
+}
+
+// WatchClosed calls f each time the last open window closes (nothing
+// connected for grace). It never returns: run it in its own goroutine.
+func (u *UI) WatchClosed(grace time.Duration, f func()) {
+	open := false
+	var zeroSince time.Time
+	for {
+		switch n := u.Windows(); {
+		case n > 0:
+			open, zeroSince = true, time.Time{}
+		case !open:
+		case zeroSince.IsZero():
+			zeroSince = time.Now()
+		case time.Since(zeroSince) > grace:
+			open, zeroSince = false, time.Time{}
+			f()
+		}
+		time.Sleep(150 * time.Millisecond)
 	}
 }
 
