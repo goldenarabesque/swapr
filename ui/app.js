@@ -300,16 +300,11 @@ function hue(str) {
   for (const c of str) x = (x * 31 + c.codePointAt(0)) >>> 0;
   return HUES[x % HUES.length];
 }
-function initials(name) {
-  const clean = (name || "?").replace(/#.*$/, "").trim() || "?";
-  const parts = clean.split(/[\s_\-.]+/).filter(Boolean);
-  const chars = parts.length > 1 ? [Array.from(parts[0])[0], Array.from(parts[1])[0]] : Array.from(clean).slice(0, 2);
-  return chars.join("").toUpperCase();
-}
 
-// Avatar : carte de joueur VALORANT si connue, sinon initiales.
-function avatar(name, src) {
-  const el = h("div.avatar", { style: { "--h": String(hue(name)) }, "aria-hidden": "true" }, initials(name));
+// Card art: the account's VALORANT player card (wide), or a gradient in the
+// account's own colour when there is none (League-only account, not played yet).
+function cardArt(sel, name, src) {
+  const el = h(sel, { style: { "--h": String(hue(name)) }, "aria-hidden": "true" });
   if (src) {
     const img = h("img", { src, alt: "", draggable: "false" });
     img.addEventListener("error", () => { img.remove(); el.classList.remove("has-img"); });
@@ -405,17 +400,12 @@ function renderHero() {
   const acc = s.state === "saved" ? state.accounts.find((a) => a.id === s.accountId) : null;
 
   if (acc) {
-    if (acc.banner) {
-      const img = h("img", { src: acc.banner, alt: "", draggable: "false" });
-      img.addEventListener("error", () => { img.parentElement && img.parentElement.remove(); hero.classList.remove("has-banner"); });
-      hero.append(h("div.hero-banner", { "aria-hidden": "true" }, img));
-      hero.classList.add("has-banner");
-    }
+    hero.append(cardArt("div.hero-banner", acc.name, acc.banner));
+    hero.classList.add("has-banner");
     const chips = [rankBadge(acc.rank), acc.level ? h("span.chip", { text: t("level", acc.level) }) : null].filter(Boolean);
     hero.append(
       h("div.hero-label", {}, h("span.pulse.ok"), t("sessionActive")),
       h("div.hero-row", {},
-        avatar(acc.name, acc.avatar),
         h("div.hero-name", {},
           nameNode("strong", acc.name),
           h("span", { text: acc.riotId || t("unknownRiotId") }),
@@ -431,7 +421,6 @@ function renderHero() {
     hero.append(
       h("div.hero-label", {}, h("span.pulse.warn"), t("sessionActive")),
       h("div.hero-row", {},
-        s.riotId ? avatar(s.riotId) : h("div.avatar.ghost", {}, icon("user")),
         h("div.hero-name", {}, nameNode("strong", label), h("span", { text: t("notSavedYet") })),
         h("span.tag.warn", {}, t("newTag"))),
       h("div.hero-foot", {},
@@ -442,7 +431,6 @@ function renderHero() {
     hero.append(
       h("div.hero-label", {}, h("span.pulse"), t("noSession")),
       h("div.hero-row", {},
-        h("div.avatar.ghost", {}, icon("user")),
         h("div.hero-name", {}, h("strong", { text: t("nobody") }), h("span", { text: t("signInClient") }))),
       h("div.hero-foot", {},
         h("span.hero-note", {}, rich(t("stayHint"))),
@@ -472,7 +460,7 @@ function renderAccounts() {
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
       ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
     },
-      avatar(a.name, a.avatar),
+      cardArt("div.row-art", a.name, a.banner),
       h("div.card-info", {}, h("div.card-title", {}, nameNode("div.card-name", a.name), rankBadge(a.rank)), meta),
       h("div.card-actions", {},
         current
@@ -489,15 +477,15 @@ function emptyState() {
   art.setAttribute("viewBox", "0 0 120 84");
   art.setAttribute("class", "empty-art");
   art.innerHTML =
-    '<defs><linearGradient id="ea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#ff8a4c"/></linearGradient></defs>' +
-    '<rect x="22" y="6" width="76" height="22" rx="7" fill="#1e2433"/>' +
-    '<rect x="14" y="31" width="92" height="24" rx="8" fill="#232a3b"/>' +
+    '<defs><linearGradient id="ea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#ff7a59"/></linearGradient></defs>' +
+    '<rect x="22" y="6" width="76" height="22" rx="7" fill="#1a1a1f"/>' +
+    '<rect x="14" y="31" width="92" height="24" rx="8" fill="#232329"/>' +
     '<rect x="6" y="57" width="108" height="26" rx="9" fill="url(#ea)"/>' +
     '<circle cx="22" cy="70" r="7" fill="#fff" fill-opacity=".9"/>' +
     '<rect x="35" y="65.5" width="40" height="4" rx="2" fill="#fff" fill-opacity=".85"/>' +
     '<rect x="35" y="72.5" width="26" height="3.5" rx="1.75" fill="#fff" fill-opacity=".5"/>' +
-    '<circle cx="28" cy="43" r="6" fill="#3a4357"/><rect x="40" y="39.5" width="34" height="3.5" rx="1.75" fill="#3a4357"/>' +
-    '<rect x="40" y="45.5" width="22" height="3" rx="1.5" fill="#2e3546"/>';
+    '<circle cx="28" cy="43" r="6" fill="#3a3a42"/><rect x="40" y="39.5" width="34" height="3.5" rx="1.75" fill="#3a3a42"/>' +
+    '<rect x="40" y="45.5" width="22" height="3" rx="1.5" fill="#2e2e35"/>';
   return h("div.empty", {}, art,
     h("h3", { text: t("emptyTitle") }),
     h("p", { text: t("emptyText") }),
@@ -850,7 +838,47 @@ function renderLaunch() {
   for (const b of document.querySelectorAll("#launch button")) {
     b.setAttribute("aria-checked", String(Number(b.dataset.v) === state.launch));
   }
+  placeThumb(true);
 }
+
+// The glossy thumb behind the choice: it stretches towards the new option
+// like a drop of liquid, settles with a small bounce, a light sweeps across
+// it and the chosen icon pops.
+const thumb = h("span.seg-thumb", { "aria-hidden": "true" }, h("i"));
+$("#launch").prepend(thumb);
+$("#launch").classList.add("has-thumb");
+let thumbAt = null; // { v, x, w }
+function placeThumb(animate) {
+  const btn = $("#launch button[aria-checked='true']");
+  if (!btn) { thumb.style.opacity = "0"; thumbAt = null; return; }
+  const to = { v: btn.dataset.v, x: btn.offsetLeft, w: btn.offsetWidth };
+  const from = thumbAt;
+  thumbAt = to;
+  thumb.style.opacity = "1";
+  thumb.style.transform = `translateX(${to.x}px)`;
+  thumb.style.width = `${to.w}px`;
+  if (!animate || !from || from.v === to.v || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const right = to.x > from.x;
+  const mix = (a, b, k) => a + (b - a) * k;
+  // Mid-way, the leading edge is almost there and the trailing one lags.
+  const l = mix(from.x, to.x, right ? 0.3 : 0.8);
+  const r = mix(from.x + from.w, to.x + to.w, right ? 0.8 : 0.3);
+  thumb.animate([
+    { transform: `translateX(${from.x}px)`, width: `${from.w}px` },
+    { transform: `translateX(${l}px) scaleY(.9)`, width: `${r - l}px`, offset: 0.42 },
+    { transform: `translateX(${to.x}px)`, width: `${to.w}px` },
+  ], { duration: 560, easing: "cubic-bezier(.3, 1.25, .5, 1)" });
+  thumb.querySelector("i").animate([
+    { left: right ? "-40%" : "110%", opacity: 0 },
+    { opacity: 1, offset: 0.35 },
+    { left: right ? "110%" : "-40%", opacity: 0 },
+  ], { duration: 620, delay: 80, easing: "cubic-bezier(.4, 0, .2, 1)" });
+  const ic = btn.querySelector("svg");
+  if (ic) ic.animate([{ transform: "scale(1)" }, { transform: "scale(1.35) rotate(-10deg)", offset: 0.4 }, { transform: "scale(1)" }],
+    { duration: 520, delay: 120, easing: "cubic-bezier(.34, 1.4, .64, 1)" });
+}
+// The labels change width with the language or the window: follow without animating.
+new ResizeObserver(() => placeThumb(false)).observe($("#launch"));
 
 for (const b of document.querySelectorAll("#launch button")) {
   b.addEventListener("click", async () => {
