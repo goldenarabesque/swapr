@@ -8,9 +8,38 @@
   <title>Swapr</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/app.css">
+  <script src="/intro.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body class="intro-on">
+  <div class="intro" id="intro" aria-hidden="true">
+    <div class="intro-bg"></div>
+    <div class="intro-stage">
+      <div class="intro-mark-wrap">
+        <div class="intro-ring"></div>
+        <svg class="intro-mark" viewBox="0 0 40 40">
+          <defs>
+            <linearGradient id="mk-intro" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ff5468"/>
+              <stop offset="1" stop-color="#ff8a4c"/>
+            </linearGradient>
+            <linearGradient id="shine-intro" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="clip-intro"><path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/></clipPath>
+          </defs>
+          <path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="url(#mk-intro)"/>
+          <g clip-path="url(#clip-intro)"><polygon class="intro-shine" points="2,-2 12,-2 0,42 -10,42" fill="url(#shine-intro)"/></g>
+          <path class="intro-a1" d="M11 15h17m-4.5-4.5L28 15l-4.5 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="intro-a2" d="M29 25H12m4.5 4.5L12 25l4.5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="intro-word"><span>S</span><span>W</span><span>A</span><span>P</span><span>R</span></div>
+      <p class="intro-tag" data-i18n="tagline">Un clic, un autre compte</p>
+    </div>
+  </div>
   <div class="backdrop" aria-hidden="true"></div>
 
   <header class="top">
