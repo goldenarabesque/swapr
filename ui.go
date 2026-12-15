@@ -38,6 +38,10 @@ type UI struct {
 	ever    bool
 	static  http.Handler
 	opMutex sync.Mutex // only one long operation at a time
+
+	// OnChange runs after anything that may change the accounts (refreshes
+	// the taskbar jump list). Set before serving.
+	OnChange func()
 }
 
 func newUI(sw *Switcher, token, host string) *UI {
@@ -47,8 +51,16 @@ func newUI(sw *Switcher, token, host string) *UI {
 	}
 	u := &UI{sw: sw, token: token, host: host, subs: map[chan sseEvent]struct{}{}, static: http.FileServer(http.FS(sub))}
 	sw.SetProgress(func(msg string) { u.broadcast("progress", msg) })
-	sw.SetChanged(func() { u.broadcast("refresh", "") })
+	sw.SetChanged(u.changed)
 	return u
+}
+
+// changed refreshes the open windows and the jump list.
+func (u *UI) changed() {
+	u.broadcast("refresh", "")
+	if u.OnChange != nil {
+		u.OnChange()
+	}
 }
 
 func (u *UI) Handler() http.Handler {
@@ -74,7 +86,7 @@ func (u *UI) Handler() http.Handler {
 		return Result{}, u.sw.Delete(req.ID)
 	})))
 	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
-		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil {
+		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil && req.Startup == nil {
 			return Result{}, errors.New(L("réglage manquant", "missing setting"))
 		}
 		if req.Launch != nil {
@@ -92,6 +104,11 @@ func (u *UI) Handler() http.Handler {
 				if errors.Is(err, errFromTemp) {
 					return Result{Warning: err.Error()}, nil // saved; the shortcut comes at the next proper start
 				}
+				return Result{}, err
+			}
+		}
+		if req.Startup != nil {
+			if err := u.sw.SetStartup(*req.Startup); err != nil {
 				return Result{}, err
 			}
 		}
@@ -125,6 +142,9 @@ func (u *UI) Handler() http.Handler {
 		if err := u.sw.SetLanguage(req.Lang); err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
 			return
+		}
+		if u.OnChange != nil {
+			u.OnChange() // the jump list follows the language
 		}
 		writeJSON(w, http.StatusOK, apiResponse{OK: true})
 	}))
@@ -240,6 +260,7 @@ type apiRequest struct {
 	Lang        string `json:"lang"`
 	UpdateCheck *bool  `json:"updateCheck"`
 	StartMenu   *bool  `json:"startMenu"`
+	Startup     *bool  `json:"startup"`
 }
 
 type apiResponse struct {
@@ -271,7 +292,7 @@ func (u *UI) op(f func(apiRequest) (Result, error)) http.HandlerFunc {
 			}()
 			return f(req)
 		}()
-		defer u.broadcast("refresh", "")
+		defer u.changed()
 		var games *GamesRunningError
 		switch {
 		case errors.As(err, &games):

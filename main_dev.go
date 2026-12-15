@@ -5,7 +5,8 @@ package main
 // UI test harness, off Windows: fake Riot Client, fake
 // encryption, simulated delays. Run:
 //   go run -tags devui .        (DEV_MODE=empty|unsaved, DEV_GAME=1, DEV_UPDATE=1, DEV_PORT=8765)
-//   The Start menu shortcut is faked as a text file in the data folder.
+//   The Start menu shortcut, the jump list and the "open with Windows"
+//   registry value are faked as text files in the data folder.
 
 import (
 	"bytes"
@@ -155,6 +156,29 @@ func main() {
 	executablePath = func() (string, error) { return filepath.Join(root, "Apps", "Swapr.exe"), nil }
 	tempDir = func() string { return "" }
 	writeShortcut = func(lnk, target string) error { return os.WriteFile(lnk, []byte(target+"\n"), 0o644) }
+	writeJumpList = func(exe, category string, items []jumpItem) error {
+		var b strings.Builder
+		fmt.Fprintf(&b, "[%s]\n", category)
+		for _, it := range items {
+			fmt.Fprintf(&b, "%s  (%s %s %s)  icon=%s  tip=%s\n", it.Title, exe, switchFlag, it.ID, it.Icon, it.Tip)
+		}
+		return os.WriteFile(filepath.Join(root, "JumpList.txt"), []byte(b.String()), 0o644)
+	}
+	runFile := filepath.Join(root, "Run.txt")
+	readRunEntry = func() (string, bool, error) {
+		b, err := os.ReadFile(runFile)
+		if err != nil {
+			return "", false, nil
+		}
+		return strings.TrimSpace(string(b)), false, nil
+	}
+	writeRunEntry = func(cmd string, _ bool) error { return os.WriteFile(runFile, []byte(cmd+"\n"), 0o644) }
+	removeRunEntry = func() error {
+		if err := os.Remove(runFile); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
 	riotDir := filepath.Join(root, "Riot Client")
 	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}}
 	sw, err := newSwitcher(riotDir, filepath.Join(root, "Swapr"), devCipher{}, sys)
@@ -227,9 +251,19 @@ func main() {
 		sw.store.data.UpdateCheck = true
 	}
 	u := newUI(sw, "dev", host)
+	u.OnChange = func() {
+		go func() {
+			if err := sw.SyncJumpList(); err != nil {
+				fmt.Println("jump list:", err)
+			}
+		}()
+	}
 	sw.StartupUpdateCheck()
 	if err := sw.SyncStartMenu(); err != nil {
 		fmt.Println("start menu:", err)
+	}
+	if err := sw.SyncJumpList(); err != nil {
+		fmt.Println("jump list:", err)
 	}
 	fmt.Println("http://" + host + "/auth?t=dev")
 	fmt.Println("data:", root, strings.Repeat("-", 3))

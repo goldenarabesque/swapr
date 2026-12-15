@@ -28,9 +28,12 @@ const TEXTS = {
     updatesCheckNow: "Vérifier maintenant",
     updatesChecking: "Vérification…",
     updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé automatiquement.",
-    startMenuTitle: "Menu Démarrer",
+    windowsTitle: "Windows",
     startMenuSwitch: "Afficher Swapr dans le menu Démarrer",
     startMenuNote: "Ajoute un raccourci « Swapr » à ton menu Démarrer, pour que la recherche Windows affiche Swapr comme une application. Sans droits administrateur, et le raccourci suit le .exe si tu le déplaces. Le désactiver le supprime.",
+    startupSwitch: "Ouvrir Swapr au démarrage de Windows",
+    startupNote: "Swapr s'ouvre quand tu te connectes à Windows, prêt à choisir un compte. Tu peux aussi le couper dans le Gestionnaire des tâches, onglet Applications de démarrage.",
+    jumpTip: "Épingle Swapr à la barre des tâches : un clic droit sur son icône affiche tes comptes, et un clic bascule sans ouvrir la fenêtre.",
     updStatusOk: "Vous avez la dernière version · %s",
     updStatusNew: "La version %s est disponible",
     sessionActive: "Session active",
@@ -122,9 +125,12 @@ const TEXTS = {
     updatesCheckNow: "Check now",
     updatesChecking: "Checking…",
     updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed automatically.",
-    startMenuTitle: "Start menu",
+    windowsTitle: "Windows",
     startMenuSwitch: "Show Swapr in the Start menu",
     startMenuNote: "Adds a “Swapr” shortcut to your Start menu, so Windows search lists Swapr as an app. No admin rights needed, and the shortcut follows the .exe if you move it. Turning this off removes it.",
+    startupSwitch: "Open Swapr when Windows starts",
+    startupNote: "Swapr opens when you sign in to Windows, ready to pick an account. You can also turn it off in Task Manager, under Startup apps.",
+    jumpTip: "Pin Swapr to the taskbar: right-click its icon to see your accounts, and one click switches without opening the window.",
     updStatusOk: "You're on the latest version · %s",
     updStatusNew: "Version %s is available",
     sessionActive: "Active session",
@@ -269,6 +275,7 @@ const ICONS = {
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
   play: '<rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/>',
   stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5v2h-11v-2L10 9z"/><path d="M12 14.5V21"/>',
 };
 
 function icon(name) {
@@ -769,14 +776,15 @@ function updateSection() {
     h("p.updates-note", { text: t("updatesNote") }));
 }
 
-function startMenuSection() {
-  const sw = h("input", { type: "checkbox", id: "start-menu" });
-  sw.checked = !!(state && state.startMenu);
+// A setting switch saved through /api/settings (key: startMenu, startup).
+function settingSwitch(key, label) {
+  const sw = h("input", { type: "checkbox", id: "set-" + key });
+  sw.checked = !!(state && state[key]);
   sw.addEventListener("change", async () => {
     sw.disabled = true;
     try {
-      const r = await api("/api/settings", { startMenu: sw.checked });
-      state.startMenu = sw.checked;
+      const r = await api("/api/settings", { [key]: sw.checked });
+      state[key] = sw.checked;
       if (r && r.warning) toast(r.warning, "err");
     } catch (e) {
       sw.checked = !sw.checked;
@@ -784,17 +792,24 @@ function startMenuSection() {
     }
     sw.disabled = false;
   });
+  return h("label.switch-row", { for: "set-" + key }, sw, h("span.switch", {}), h("span", { text: t(label) }));
+}
+
+function windowsSection() {
   return h("div.updates", {},
-    h("div.updates-head", {}, h("span.updates-title", { text: t("startMenuTitle") })),
-    h("label.switch-row", { for: "start-menu" }, sw, h("span.switch", {}), h("span", { text: t("startMenuSwitch") })),
-    h("p.updates-note", { text: t("startMenuNote") }));
+    h("div.updates-head", {}, h("span.updates-title", { text: t("windowsTitle") })),
+    settingSwitch("startMenu", "startMenuSwitch"),
+    h("p.updates-note", { text: t("startMenuNote") }),
+    settingSwitch("startup", "startupSwitch"),
+    h("p.updates-note", { text: t("startupNote") }),
+    h("p.jump-tip", {}, icon("pin"), h("span", { text: t("jumpTip") })));
 }
 
 function showHelp() {
   const note = h("div.modal-body", { text: t("helpNote") });
   note.style.marginTop = "14px";
   const legal = h("p.legal", {}, h("b", { text: `Swapr ${state && state.version ? state.version : ""}`.trim() }), " — ", t("disclaimer"));
-  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), startMenuSection(), updateSection(), legal);
+  const node = h("div", {}, stepsList(t("helpSteps")), note, h("div.callout", { text: t("helpNeverSignOut") }), windowsSection(), updateSection(), legal);
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
 }
 

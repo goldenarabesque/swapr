@@ -48,7 +48,10 @@ const (
 	slotSave            = 6  // IPersistFile
 )
 
-// comCall calls method number slot of the COM object obj.
+// comCall calls method number slot of the COM object obj. Pointers passed as
+// uintptr arguments are kept on the heap and alive for the whole call.
+//
+//go:uintptrescapes
 func comCall(obj unsafe.Pointer, slot uintptr, args ...uintptr) uintptr {
 	vtbl := *(*unsafe.Pointer)(obj)
 	fn := *(*uintptr)(unsafe.Add(vtbl, slot*unsafe.Sizeof(uintptr(0))))

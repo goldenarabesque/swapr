@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -22,6 +23,10 @@ import (
 //  2. it opens the UI in a Microsoft Edge app window (no address
 //     bar, with a separate profile in %LocalAppData%\Swapr\Window);
 //  3. when you close the window, the .exe exits too.
+//
+// Command line (written by Swapr itself):
+//   --switch <id>  switch to that account without opening the window (taskbar jump list)
+//   --startup      opened by Windows at sign-in ("Open Swapr when Windows starts")
 
 func main() {
 	if procSetDefaultDllDirectories.Find() == nil {
@@ -29,6 +34,7 @@ func main() {
 	}
 
 	appLang = windowsLanguage()
+	jumpID := switchArg(os.Args[1:]) // a jump list entry was clicked
 
 	cfg, err := os.UserConfigDir() // %AppData%
 	if err != nil {
@@ -52,14 +58,26 @@ func main() {
 		local = filepath.Join(home, "AppData", "Local")
 	}
 
-	// Single instance: if the app is already running, just reopen its window.
+	// Single instance: if the app is already running, just reopen its window
+	// (or, from the jump list, hand it the switch).
 	_, _, mutexErr := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(u16(`Local\Swapr-instance-unique`))))
 	if errors.Is(mutexErr, syscall.ERROR_ALREADY_EXISTS) {
-		if b, err := os.ReadFile(filepath.Join(storeDir, "instance.txt")); err == nil {
-			if url := strings.TrimSpace(string(b)); strings.HasPrefix(url, "http://127.0.0.1:") {
-				if _, err := openWindow(url, local); err == nil {
-					return
-				}
+		if jumpID != "" {
+			url := instanceURL(storeDir)
+			for i := 0; url == "" && i < 40; i++ { // the other Swapr may still be starting
+				time.Sleep(150 * time.Millisecond)
+				url = instanceURL(storeDir)
+			}
+			if url == "" {
+				messageBox(L("Swapr est en train de démarrer. Réessaie dans un instant.", "Swapr is starting. Try again in a moment."), mbIconInfo)
+				return
+			}
+			jumpSwitch(url, jumpID, askYesNo, tellBox)
+			return
+		}
+		if url := instanceURL(storeDir); url != "" {
+			if _, err := openWindow(url, local); err == nil {
+				return
 			}
 		}
 		messageBox(L("Swapr est déjà ouvert.", "Swapr is already open."), mbIconInfo)
@@ -90,19 +108,33 @@ func main() {
 	token := hex.EncodeToString(secret)
 	host := ln.Addr().String()
 	ui := newUI(sw, token, host)
+	ui.OnChange = func() { background(sw.SyncJumpList) } // accounts changed: rewrite the jump list
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
-	sw.StartupUpdateCheck() // does nothing unless the user turned it on
-	// Keep the "Swapr" shortcut in the Start menu (unless turned off).
-	go func() {
-		defer func() { _ = recover() }()
-		_ = sw.SyncStartMenu()
-	}()
+	if jumpID == "" {
+		sw.StartupUpdateCheck() // does nothing unless the user turned it on
+	}
+	// Keep the Start menu shortcut, the jump list and the "open with
+	// Windows" entry pointing at this .exe (each one unless turned off).
+	background(sw.SyncStartMenu)
+	background(sw.SyncJumpList)
+	background(sw.SyncStartup)
 
 	url := "http://" + host + "/auth?t=" + token
 	instanceFile := filepath.Join(storeDir, "instance.txt")
 	_ = os.WriteFile(instanceFile, []byte(url), 0o600)
 	defer os.Remove(instanceFile)
+
+	if jumpID != "" {
+		// Started from the jump list: switch without a window, then quit,
+		// unless the window was opened in the meantime.
+		jumpSwitch(url, jumpID, askYesNo, tellBox)
+		ui.WaitClosed(1500*time.Millisecond, 4*time.Second)
+		waitBackground(5 * time.Second) // let the jump list be rewritten
+		sw.mu.Lock()
+		_ = srv.Close()
+		return
+	}
 
 	window, err := openWindow(url, local)
 	if err != nil {
@@ -116,11 +148,49 @@ func main() {
 	}
 
 	// Let an ongoing operation (a switch, say) finish before quitting.
+	waitBackground(5 * time.Second)
 	sw.mu.Lock()
 	_ = srv.Close()
 	if window != nil {
 		_ = window.Kill() // only the Edge process we launched, with our separate profile
 	}
+}
+
+var backgroundTasks sync.WaitGroup
+
+// background runs f in its own goroutine; a failure there never stops Swapr.
+func background(f func() error) {
+	backgroundTasks.Add(1)
+	go func() {
+		defer backgroundTasks.Done()
+		defer func() { _ = recover() }()
+		_ = f()
+	}()
+}
+
+// waitBackground waits for the background tasks, at most d.
+func waitBackground(d time.Duration) {
+	done := make(chan struct{})
+	go func() { backgroundTasks.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(d):
+	}
+}
+
+// askYesNo and tellBox show the jump list's questions and errors.
+func askYesNo(text string) bool {
+	r, _, _ := procMessageBoxW.Call(0, uintptr(unsafe.Pointer(u16(text))), uintptr(unsafe.Pointer(u16("Swapr"))),
+		mbYesNo|mbIconWarning|mbSetForeground|mbTopmost)
+	return r == idYes
+}
+
+func tellBox(text string, isErr bool) {
+	icon := uint32(mbIconInfo)
+	if isErr {
+		icon = mbIconError
+	}
+	messageBox(text, icon|mbSetForeground|mbTopmost)
 }
 
 // openWindow opens the UI in "app" mode (Edge, else Chrome),

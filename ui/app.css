@@ -424,6 +424,9 @@ main { overflow-y: auto; padding: 4px 20px 18px; scrollbar-width: thin; scrollba
 .switch-row input:checked + .switch::after { transform: translateX(14px); }
 .switch-row input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
 .updates-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+.updates-note + .switch-row { margin-top: 14px; }
+.jump-tip { display: flex; gap: 9px; align-items: flex-start; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.5; color: var(--muted); }
+.jump-tip svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--accent); }
 .btn.checking { cursor: progress; }
 .btn.checking svg { width: 14px; height: 14px; animation: spin .8s linear infinite; }
 .upd-status { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 10px; border-radius: 10px; font-size: 12.8px; font-weight: 600; animation: rise .3s var(--ease); }

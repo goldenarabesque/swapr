@@ -17,6 +17,8 @@
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
 - **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
+- **Switch from the taskbar**: pin Swapr to the taskbar, right-click its icon and pick an account. Swapr switches without opening its window, and each account shows its player card.
+- **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in Help, and Swapr is ready to pick an account as soon as you sign in.
 - **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
 - **Optional update alerts**: turn on **Check at startup** in Help to see a banner when a new version is out. Nothing is installed automatically.
@@ -40,6 +42,7 @@ Windows builds of Swapr will be Authenticode-signed through the [SignPath Founda
 2. In Swapr, click **Save**. The Riot ID (Name#TAG) is suggested as the account name.
 3. To add another account, click **Add an account**: the Riot Client reopens on the sign-in screen. Sign in (again with **Stay signed in**), then click **Save**.
 4. To switch, click **Play** on an account's card (or double-click it). The bar at the bottom picks what opens next: Riot Client, VALORANT, LoL or nothing.
+5. Even faster: pin Swapr to the taskbar (right-click Swapr in the Start menu → **Pin to taskbar**). Right-click its icon and click an account: Swapr switches in the background and opens what you picked in step 4. If a game is open, it asks before closing it.
 
 > **Never click “Sign out” in the Riot Client.** Riot then invalidates that account's saved session. Always switch through Swapr.
 
@@ -51,7 +54,9 @@ You don't have to trust us: the code is short and readable, and every release is
 
 - Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
 - Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names and cached player card images.
-- A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Help → Start menu**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
+- A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Help → Windows**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
+- Its taskbar jump list (the accounts you see when you right-click Swapr pinned to the taskbar), written through the Windows Shell like any app's. It holds account names and Riot IDs only, never a session. Small `.ico` copies of the player cards sit next to the cached images.
+- Only if you turn on **Open Swapr when Windows starts** (off by default): a `Swapr` value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, the per-user list Task Manager shows under **Startup apps**. Turning the option off deletes it.
 - It never reads browsers, Discord, passwords or any other app's data. It never reads or modifies a running game (it only closes one after you confirm), and never touches Vanguard.
 
 **Every network connection**
@@ -98,6 +103,8 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
 | `update.go` | Optional update check (latest release on GitHub) |
 | `shortcut.go`, `shortcut_windows.go` | Start menu shortcut (Windows Shell IShellLink, no script) |
+| `jumplist.go`, `jumplist_windows.go`, `jumpswitch.go`, `icon.go` | Taskbar jump list (ICustomDestinationList), `--switch` handed to the running Swapr through its local API, player-card icons |
+| `startup.go`, `startup_windows.go` | Open Swapr when Windows starts (per-user Run registry value) |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
 | `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |

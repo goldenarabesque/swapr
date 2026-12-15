@@ -30,10 +30,14 @@ var (
 )
 
 const (
-	mbIconError   = 0x10
-	mbIconWarning = 0x30
-	mbIconInfo    = 0x40
-	swShowNormal  = 1
+	mbIconError     = 0x10
+	mbIconWarning   = 0x30
+	mbIconInfo      = 0x40
+	mbYesNo         = 0x4
+	mbSetForeground = 0x10000
+	mbTopmost       = 0x40000
+	idYes           = 6
+	swShowNormal    = 1
 
 	loadLibrarySearchSystem32 = 0x00000800
 	cryptProtectUIForbidden   = 0x1

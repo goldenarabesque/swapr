@@ -66,6 +66,7 @@ type Switcher struct {
 	changed  func()       // tells the UI it needs to refresh
 	fetching sync.Map     // player-card images currently downloading
 	update   *UpdateInfo  // newer release found by the update check
+	jump     jumpState    // taskbar jump list (jumplist.go)
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -143,6 +144,7 @@ type Status struct {
 	UpdateCheck   bool          `json:"updateCheck"`
 	Update        *UpdateInfo   `json:"update,omitempty"`
 	StartMenu     bool          `json:"startMenu"`
+	Startup       bool          `json:"startup"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -184,6 +186,7 @@ func (s *Switcher) Status() Status {
 	if has && ident.PUUID != "" && anyRunning(procs, "valorant-win64-shipping.exe") {
 		prof, hasProf = s.sys.ValorantProfile(s.riotDir, ident.PUUID)
 	}
+	startup := s.StartupEnabled()
 	persisted := false
 	for _, f := range loginFiles {
 		if b, err := os.ReadFile(filepath.Join(s.riotDir, filepath.FromSlash(f))); err == nil && strings.Contains(string(b), "ssid") {
@@ -193,7 +196,7 @@ func (s *Switcher) Status() Status {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu}
+	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup}
 	idx := -1
 	if has && ident.PUUID != "" {
 		// The client is open and signed in: it is authoritative.
