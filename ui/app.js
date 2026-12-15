@@ -303,13 +303,17 @@ function hue(str) {
 
 // Card art: the account's VALORANT player card (wide), or a gradient in the
 // account's own colour when there is none (League-only account, not played yet).
-function cardArt(sel, name, src) {
+// With ambient, a blurred copy fills the space around the card: VALORANT's
+// wide cards are only 452×128, so they are shown at their real size, never
+// stretched.
+function cardArt(sel, name, src, ambient = false) {
   const el = h(sel, { style: { "--h": String(hue(name)) }, "aria-hidden": "true" });
   if (src) {
-    const img = h("img", { src, alt: "", draggable: "false" });
-    img.addEventListener("error", () => { img.remove(); el.classList.remove("has-img"); });
+    const imgs = [h("img.art", { src, alt: "", draggable: "false" })];
+    if (ambient) imgs.unshift(h("img.ambient", { src, alt: "", draggable: "false" }));
+    imgs[imgs.length - 1].addEventListener("error", () => { imgs.forEach((i) => i.remove()); el.classList.remove("has-img"); });
     el.classList.add("has-img");
-    el.append(img);
+    el.append(...imgs);
   }
   return el;
 }
@@ -400,7 +404,7 @@ function renderHero() {
   const acc = s.state === "saved" ? state.accounts.find((a) => a.id === s.accountId) : null;
 
   if (acc) {
-    hero.append(cardArt("div.hero-banner", acc.name, acc.banner));
+    hero.append(cardArt("div.hero-banner", acc.name, acc.banner, true));
     hero.classList.add("has-banner");
     const chips = [rankBadge(acc.rank), acc.level ? h("span.chip", { text: t("level", acc.level) }) : null].filter(Boolean);
     hero.append(
