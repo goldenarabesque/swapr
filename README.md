@@ -5,7 +5,7 @@
 **[Download](../../releases/latest)** · **[Website](https://majhul.xyz/swapr/)** · **[AlternativeTo](https://alternativeto.net/software/swapr/)**
 
 <p align="center">
-  <img src="docs/demo-en.gif" alt="Switching account in Swapr: one click, the Riot Client closes, and the next account is ready" width="420">
+  <img src="docs/demo-en.webp" alt="Switching account in Swapr: one click, the Riot Client closes, and the next account is ready" width="420">
 </p>
 
 <p align="center">
