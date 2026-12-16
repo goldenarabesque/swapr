@@ -87,7 +87,7 @@ func main() {
 			if postShow(url) == nil {
 				return
 			}
-			if _, err := openWindow(url, local); err == nil {
+			if _, err := openWindow(url, local, screenUnderMouse()); err == nil {
 				return
 			}
 		}
@@ -227,10 +227,12 @@ func (w *appWindows) show() {
 }
 
 func (w *appWindows) open() error {
-	p, err := openWindow(w.url, w.local)
+	place := screenUnderMouse()
+	p, err := openWindow(w.url, w.local, place)
 	if err != nil {
 		return err
 	}
+	place.centerWhenShown()
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.opened = time.Now()
@@ -286,9 +288,9 @@ func tellBox(text string, isErr bool) {
 	messageBox(text, icon|mbSetForeground|mbTopmost)
 }
 
-// openWindow opens the UI in "app" mode (Edge, else Chrome),
-// and, as a last resort, in the default browser.
-func openWindow(url, local string) (*os.Process, error) {
+// openWindow opens the UI in "app" mode (Edge, else Chrome), in the middle
+// of the given screen, and, as a last resort, in the default browser.
+func openWindow(url, local string, place placement) (*os.Process, error) {
 	for _, exe := range browserCandidates() {
 		if !fileExists(exe) {
 			continue
@@ -297,17 +299,18 @@ func openWindow(url, local string) (*os.Process, error) {
 		if strings.EqualFold(filepath.Base(exe), "chrome.exe") {
 			profile = filepath.Join(local, "Swapr", "WindowChrome")
 		}
-		cmd := exec.Command(exe,
-			"--app="+url,
-			"--user-data-dir="+profile,
-			"--window-size=520,800",
+		args := append([]string{
+			"--app=" + url,
+			"--user-data-dir=" + profile,
+		}, place.windowArgs()...)
+		cmd := exec.Command(exe, append(args,
 			"--no-first-run",
 			"--no-default-browser-check",
 			"--disable-extensions",
 			"--disable-sync",
 			"--hide-crash-restore-bubble",
 			"--lang="+appLang,
-		)
+		)...)
 		if err := cmd.Start(); err == nil {
 			return cmd.Process, nil
 		}
