@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -16,9 +17,10 @@ import (
 )
 
 // Riot Client local API: it runs on 127.0.0.1 when the client is
-// open. We only use it to know WHO is signed in (Riot ID and
-// PUUID) and to ask the client to close cleanly. Nothing leaves
-// de ta machine.
+// open. We use it to know WHO is signed in (Riot ID and PUUID), to ask
+// the client to close cleanly and, when you ask for it, to read and write
+// the signed-in account's VALORANT settings (valsettings.go). Swapr itself
+// never contacts Riot's servers: the Riot Client does.
 
 type riotIdentity struct {
 	PUUID  string
@@ -47,6 +49,19 @@ func parseLockfile(s string) (lockInfo, error) {
 }
 
 func localRequest(riotDir, method, endpoint string) ([]byte, error) {
+	return localCall(riotDir, method, endpoint, nil, 1<<20, 3*time.Second)
+}
+
+// httpStatusError: the local API answered, but not with a success.
+type httpStatusError struct{ Code int }
+
+func (e *httpStatusError) Error() string {
+	return fmt.Sprintf(L("API locale : HTTP %d", "local API: HTTP %d"), e.Code)
+}
+
+// localCall sends one request to the Riot Client's local API, with an
+// optional JSON body, and returns the answer (at most limit bytes).
+func localCall(riotDir, method, endpoint string, body []byte, limit int64, timeout time.Duration) ([]byte, error) {
 	raw, err := os.ReadFile(filepath.Join(riotDir, "Config", "lockfile"))
 	if err != nil {
 		return nil, err
@@ -56,7 +71,7 @@ func localRequest(riotDir, method, endpoint string) ([]byte, error) {
 		return nil, err
 	}
 	client := &http.Client{
-		Timeout: 3 * time.Second,
+		Timeout: timeout,
 		Transport: &http.Transport{
 			Proxy: nil, // never a proxy: the request stays on this machine
 			// The Riot Client uses a local self-signed certificate; we only
@@ -65,24 +80,31 @@ func localRequest(riotDir, method, endpoint string) ([]byte, error) {
 		},
 	}
 	defer client.CloseIdleConnections()
-	req, err := http.NewRequest(method, fmt.Sprintf("%s://127.0.0.1:%s%s", li.Protocol, li.Port, endpoint), nil)
+	var rd io.Reader
+	if body != nil {
+		rd = bytes.NewReader(body)
+	}
+	req, err := http.NewRequest(method, fmt.Sprintf("%s://127.0.0.1:%s%s", li.Protocol, li.Port, endpoint), rd)
 	if err != nil {
 		return nil, err
 	}
 	req.SetBasicAuth("riot", li.Password)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	out, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, fmt.Errorf("API locale : HTTP %d", resp.StatusCode)
+		return nil, &httpStatusError{Code: resp.StatusCode}
 	}
-	return body, nil
+	return out, nil
 }
 
 // queryIdentity asks the open Riot Client which account is signed in.

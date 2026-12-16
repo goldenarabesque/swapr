@@ -96,12 +96,28 @@ const TEXTS = {
     deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
     deleted: "« %s » supprimé.",
     helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte (ou double-clic)."]],
-    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand tu joues à VALORANT, Swapr lit sur ton PC la carte de joueur, le rang et le niveau du compte, et télécharge l'image de la carte depuis valorant-api.com.",
+    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand tu joues à VALORANT, Swapr lit sur ton PC la carte de joueur, le rang et le niveau du compte, et télécharge l'image de la carte depuis valorant-api.com.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
     helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
     disclaimer: "Swapr n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
     justNow: "à l'instant", minAgo: "il y a %s min", hAgo: "il y a %s h", dAgo: "il y a %s j", never: "jamais",
     level: "Niv. %s",
     ranks: ["Non classé", "Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel", "Radiant"],
+    copySettings: "Copier les réglages VALORANT",
+    copySettingsBody: "Les viseurs, les touches, la sensibilité et tous les autres réglages VALORANT de « %s » seront copiés sur les comptes choisis, chacun la prochaine fois que tu passeras dessus. Les réglages de chaque compte sont sauvegardés avant, pour pouvoir les remettre.",
+    copySettingsNote: "Swapr passe par une adresse non officielle du Riot Client : la copie peut cesser de marcher si Riot la change.",
+    copyVerb: "Copier",
+    copyNeedOther: "Ajoute d'abord un autre compte.",
+    copyNeedClient: "Swapr lit les réglages de « %s » pendant qu'il est connecté au Riot Client. Ouvre le client, attends qu'il soit connecté, puis recommence.",
+    copyPickOne: "Choisis au moins un compte.",
+    restoreSettings: "Remettre les réglages d'avant",
+    restoreTitle: "Remettre les réglages d'avant ?",
+    restoreBody: "Les réglages VALORANT que « %s » avait avant la dernière copie seront remis : tout de suite s'il est connecté, sinon la prochaine fois que tu passeras dessus.",
+    restoreVerb: "Remettre",
+    cancelSettings: "Annuler la copie des réglages",
+    settingsCanceled: "Copie des réglages annulée.",
+    pendingCopyTitle: "Les réglages VALORANT de « %s » seront copiés la prochaine fois que tu passeras sur ce compte.",
+    pendingRestoreTitle: "Ses anciens réglages VALORANT seront remis la prochaine fois que tu passeras sur ce compte.",
+    opSettings: "Réglages VALORANT",
   },
   en: {
     tagline: "One click, another account",
@@ -196,12 +212,28 @@ const TEXTS = {
     deleteBody: "Its saved session will be erased. To add it back, you'll need to sign in to it again.",
     deleted: "“%s” deleted.",
     helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card (or double-click it)."]],
-    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile you play VALORANT, Swapr reads the account's player card, rank and level on your PC, and downloads the card image from valorant-api.com.",
+    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile you play VALORANT, Swapr reads the account's player card, rank and level on your PC, and downloads the card image from valorant-api.com.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
     helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
     disclaimer: "Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
     justNow: "just now", minAgo: "%s min ago", hAgo: "%s h ago", dAgo: "%s d ago", never: "never",
     level: "Lvl %s",
     ranks: ["Unranked", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"],
+    copySettings: "Copy VALORANT settings",
+    copySettingsBody: "Crosshairs, keybinds, sensitivity and every other VALORANT setting of “%s” will be copied to the accounts you pick, each the next time you switch to it. Each account's own settings are saved first, so you can put them back.",
+    copySettingsNote: "Swapr uses an unofficial Riot Client address for this: copying may stop working if Riot changes it.",
+    copyVerb: "Copy",
+    copyNeedOther: "Add another account first.",
+    copyNeedClient: "Swapr reads the settings of “%s” while it's signed in to the Riot Client. Open the client, wait until it's signed in, then try again.",
+    copyPickOne: "Pick at least one account.",
+    restoreSettings: "Put back previous settings",
+    restoreTitle: "Put back previous settings?",
+    restoreBody: "The VALORANT settings “%s” had before the last copy will be put back: right away if it's signed in, otherwise the next time you switch to it.",
+    restoreVerb: "Put back",
+    cancelSettings: "Cancel settings copy",
+    settingsCanceled: "Settings copy canceled.",
+    pendingCopyTitle: "“%s” VALORANT settings will be copied the next time you switch to this account.",
+    pendingRestoreTitle: "Its previous VALORANT settings will be put back the next time you switch to this account.",
+    opSettings: "VALORANT settings",
   },
 };
 
@@ -284,6 +316,8 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   pin: '<path d="M9 3.5h6l-1 5.5 3.5 3.5v2h-11v-2L10 9z"/><path d="M12 14.5V21"/>',
   tray: '<rect x="3" y="14.5" width="18" height="6" rx="2"/><circle cx="16.5" cy="17.5" r="1.2" class="fill"/><path d="M12 3.5v7m-3-3 3 3 3-3"/>',
+  copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 };
 
 function icon(name) {
@@ -465,7 +499,7 @@ function renderAccounts() {
       ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
     },
       cardArt("div.row-art", a.name, a.banner),
-      h("div.card-info", {}, h("div.card-title", {}, nameNode("div.card-name", a.name), rankBadge(a.rank)), meta),
+      h("div.card-info", {}, h("div.card-title", {}, nameNode("div.card-name", a.name), rankBadge(a.rank), settingsTag(a)), meta),
       h("div.card-actions", {},
         current
           ? h("span.tag.ok", {}, t("current"))
@@ -514,6 +548,9 @@ function openMenu(anchor, acc) {
   if (same) return;
   const el = h("div.menu", { role: "menu" },
     acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); openTracker(acc); } }, icon("stats"), t("tracker")) : null,
+    acc.id === state.currentId ? h("button", { role: "menuitem", onclick: () => { closeMenu(); copySettings(acc); } }, icon("copy"), t("copySettings") + "…") : null,
+    acc.settingsBackup ? h("button", { role: "menuitem", onclick: () => { closeMenu(); restoreSettings(acc); } }, icon("undo"), t("restoreSettings")) : null,
+    acc.settingsPending ? h("button", { role: "menuitem", onclick: () => { closeMenu(); cancelSettings(acc); } }, icon("x"), t("cancelSettings")) : null,
     h("button", { role: "menuitem", onclick: () => { closeMenu(); renameAccount(acc); } }, icon("pencil"), t("rename")),
     h("button.danger", { role: "menuitem", onclick: () => { closeMenu(); deleteAccount(acc); } }, icon("trash"), t("del")));
   document.body.append(el);
@@ -673,6 +710,55 @@ async function deleteAccount(acc) {
   try {
     await api("/api/delete", { id: acc.id });
     toast(t("deleted", acc.name));
+  } catch (e) {
+    await failDialog(e.message);
+  }
+  await load();
+}
+
+// ---------- VALORANT settings copy ----------
+
+function settingsTag(a) {
+  if (!a.settingsPending) return null;
+  const restore = a.settingsPending === "restore";
+  const label = restore ? t("pendingRestoreTitle") : t("pendingCopyTitle", a.settingsFrom || "?");
+  return h("span.pending", { title: label, "aria-label": label, role: "img" }, icon(restore ? "undo" : "copy"));
+}
+
+async function copySettings(acc) {
+  const others = state.accounts.filter((x) => x.id !== acc.id);
+  if (!others.length) { toast(t("copyNeedOther"), "err"); return; }
+  if (!state.clientRunning) {
+    const open = await dialog({ ic: "copy", title: t("copySettings"), body: t("copyNeedClient", acc.name), confirm: t("openClient") });
+    if (open) openClient();
+    return;
+  }
+  const boxes = others.map((o) => {
+    const box = h("input", { type: "checkbox", id: "copy-" + o.id });
+    box.checked = true;
+    box.dataset.id = o.id;
+    return box;
+  });
+  const node = h("div", {},
+    h("div.pick", {}, ...others.map((o, i) =>
+      h("label.switch-row", { for: "copy-" + o.id }, boxes[i], h("span.switch", {}), h("span", { text: o.name })))),
+    h("div.callout", { text: t("copySettingsNote") }));
+  const go = await dialog({ ic: "copy", title: t("copySettings"), body: t("copySettingsBody", acc.name), node, confirm: t("copyVerb") });
+  if (!go) return;
+  const ids = boxes.filter((b) => b.checked).map((b) => b.dataset.id);
+  if (!ids.length) { toast(t("copyPickOne"), "err"); return; }
+  operation(t("opSettings"), "/api/valorant-settings/copy", { id: acc.id, ids });
+}
+
+async function restoreSettings(acc) {
+  const go = await dialog({ ic: "undo", title: t("restoreTitle"), body: t("restoreBody", acc.name), confirm: t("restoreVerb") });
+  if (go) operation(t("opSettings"), "/api/valorant-settings/restore", { id: acc.id });
+}
+
+async function cancelSettings(acc) {
+  try {
+    await api("/api/valorant-settings/cancel", { id: acc.id });
+    toast(t("settingsCanceled"));
   } catch (e) {
     await failDialog(e.message);
   }

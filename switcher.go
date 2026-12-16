@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -50,6 +51,10 @@ type System interface {
 	QuitClient(riotDir string) bool // true if the client agreed to close
 	ValorantProfile(riotDir, puuid string) (valProfile, bool)
 	OpenURL(url string) error
+	// VALORANT settings of the signed-in account, through the Riot Client's
+	// local API (valsettings.go): a JSON object.
+	GetSettings(riotDir string) ([]byte, error)
+	PutSettings(riotDir string, data []byte) error
 }
 
 type Result struct {
@@ -67,6 +72,12 @@ type Switcher struct {
 	fetching sync.Map     // player-card images currently downloading
 	update   *UpdateInfo  // newer release found by the update check
 	jump     jumpState    // taskbar jump list (jumplist.go)
+
+	// VALORANT settings copy (valsettings.go).
+	pollEvery     time.Duration        // how often to check while waiting for the client (0: default)
+	settleTimeout time.Duration        // how long to wait for the account after a switch (0: default)
+	applying      atomic.Bool          // a background apply is running
+	settingsTried map[string]time.Time // last background attempt per account
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -131,6 +142,10 @@ type AccountView struct {
 	Avatar  string `json:"avatar,omitempty"`  // square player-card image
 	Banner  string `json:"banner,omitempty"`  // wide banner
 	Tracker bool   `json:"tracker,omitempty"` // a tracker.gg profile can be opened
+
+	SettingsPending string `json:"settingsPending,omitempty"` // "copy" or "restore", waiting for this account
+	SettingsFrom    string `json:"settingsFrom,omitempty"`    // name of the account whose settings are copied
+	SettingsBackup  bool   `json:"settingsBackup,omitempty"`  // its previous settings can be put back
 }
 
 type Status struct {
@@ -158,6 +173,7 @@ func (s *Switcher) view(a Account) AccountView {
 		}
 	}
 	_, v.Tracker = trackerURL(riotIDOf(a))
+	s.settingsView(&v)
 	return v
 }
 
@@ -217,6 +233,9 @@ func (s *Switcher) Status() Status {
 		a := s.store.data.Accounts[idx]
 		st.Session = SessionInfo{State: "saved", AccountID: a.ID, RiotID: a.RiotID}
 		st.CurrentID = a.ID
+		if has && a.PUUID == ident.PUUID {
+			s.maybeApplySettings(idx, anyRunning(procs, "valorant-win64-shipping.exe"))
+		}
 	} else if st.Session.State == "" {
 		st.Session = SessionInfo{State: "none"}
 	}
@@ -398,6 +417,7 @@ func (s *Switcher) Delete(id string) error {
 	if err := s.store.deleteSession(id); err != nil {
 		return err
 	}
+	s.forgetSettings(id)
 	s.store.data.Accounts = append(s.store.data.Accounts[:i], s.store.data.Accounts[i+1:]...)
 	return s.store.save()
 }
@@ -542,12 +562,24 @@ func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 
 // SwitchTo switches to a saved account.
 func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, error) {
+	res, settings, err := s.switchSession(id, launch, closeGames)
+	if err != nil || !settings {
+		return res, err
+	}
+	return s.launchWithSettings(id, launch, res)
+}
+
+// switchSession puts the target's session in place and launches what was
+// asked. If the target has VALORANT settings waiting and something is to be
+// launched, it launches nothing and returns settings = true: SwitchTo then
+// applies them first (launchWithSettings).
+func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Result, settings bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	ti := s.store.indexByID(id)
 	if ti < 0 {
-		return Result{}, errors.New(L("compte introuvable", "account not found"))
+		return Result{}, false, errors.New(L("compte introuvable", "account not found"))
 	}
 	target := s.store.data.Accounts[ti]
 	s.step(L("Vérification de la session…", "Checking the session…"))
@@ -555,32 +587,36 @@ func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, err
 	// Read and verify the target session BEFORE touching anything.
 	plain, err := s.store.readSession(target.ID)
 	if err != nil {
-		return Result{}, fmt.Errorf(L("Impossible de lire la session de « %s » : %w\n\nBascule sur ce compte à la main, puis réenregistre-le.", "Could not read the session of “%s”: %w\n\nSwitch to this account manually, then save it again."), target.Name, err)
+		return Result{}, false, fmt.Errorf(L("Impossible de lire la session de « %s » : %w\n\nBascule sur ce compte à la main, puis réenregistre-le.", "Could not read the session of “%s”: %w\n\nSwitch to this account manually, then save it again."), target.Name, err)
 	}
 	targetEntries, err := decodeEntries(plain)
 	if err != nil {
-		return Result{}, fmt.Errorf(L("Session de « %s » : %w\n\nReconnecte-toi à ce compte, puis réenregistre-le.", "Session of “%s”: %w\n\nSign in to this account again, then save it again."), target.Name, err)
+		return Result{}, false, fmt.Errorf(L("Session de « %s » : %w\n\nReconnecte-toi à ce compte, puis réenregistre-le.", "Session of “%s”: %w\n\nSign in to this account again, then save it again."), target.Name, err)
 	}
 
 	procs, _ := s.sys.Processes()
 	ident, has := s.identity(procs)
 	if has && ident.PUUID != "" && ident.PUUID == target.PUUID {
+		already := Result{Message: fmt.Sprintf(L("Tu es déjà sur « %s ».", "You're already on “%s”."), target.Name)}
+		if target.SettingsJob != nil && launch != launchNothing && !anyRunning(procs, "valorant-win64-shipping.exe") {
+			return already, true, nil
+		}
 		if launch == launchValorant || launch == launchLeague {
 			if err := s.launch(launch); err != nil {
-				return Result{}, err
+				return Result{}, false, err
 			}
 		}
-		return Result{Message: fmt.Sprintf(L("Tu es déjà sur « %s ».", "You're already on “%s”."), target.Name)}, nil
+		return already, false, nil
 	}
 
 	s.step(L("Fermeture du Riot Client…", "Closing the Riot Client…"))
 	if err := s.closeAll(procs, closeGames); err != nil {
-		return Result{}, err
+		return Result{}, false, err
 	}
 	s.step(L("Copie de sécurité…", "Making a backup…"))
 	snapshot, curIdx, err := s.snapshotCurrent(ident, has)
 	if err != nil {
-		return Result{}, err
+		return Result{}, false, err
 	}
 
 	// If the session on disk is already the target's (and persistent),
@@ -589,22 +625,69 @@ func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, err
 		s.step(fmt.Sprintf(L("Chargement de « %s »…", "Loading “%s”…"), target.Name))
 		if err := clearSession(s.riotDir); err != nil {
 			_ = writeEntries(s.riotDir, snapshot)
-			return Result{}, fmt.Errorf(L("impossible d'effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
+			return Result{}, false, fmt.Errorf(L("impossible d'effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
 		}
 		if err := writeEntries(s.riotDir, entriesWithID(targetEntries, target.ID)); err != nil {
 			_ = clearSession(s.riotDir)
 			_ = writeEntries(s.riotDir, snapshot)
-			return Result{}, fmt.Errorf(L("restauration de « %s » impossible (ta session précédente a été remise en place) : %w", "could not restore “%s” (your previous session was put back): %w"), target.Name, err)
+			return Result{}, false, fmt.Errorf(L("restauration de « %s » impossible (ta session précédente a été remise en place) : %w", "could not restore “%s” (your previous session was put back): %w"), target.Name, err)
 		}
 	}
 
+	done := Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}
+	if target.SettingsJob != nil && launch != launchNothing {
+		return done, true, nil
+	}
 	if launch != launchNothing {
 		s.step(L("Lancement…", "Launching…"))
 	}
 	if err := s.launch(launch); err != nil {
-		return Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}, err
+		return done, false, err
 	}
-	return Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}, nil
+	return done, false, nil
+}
+
+// launchWithSettings opens the Riot Client alone, applies the VALORANT
+// settings waiting for the account once it is signed in, then opens the game
+// that was asked. If the settings can't be applied, the game still opens and
+// they stay waiting for the next switch.
+func (s *Switcher) launchWithSettings(id string, launch int, res Result) (Result, error) {
+	s.step(L("Lancement…", "Launching…"))
+	procs, _ := s.sys.Processes()
+	if !anyRunning(procs, "riotclientservices.exe") {
+		s.mu.Lock()
+		err := s.launch(launchClient)
+		s.mu.Unlock()
+		if err != nil {
+			return res, err
+		}
+	}
+	timeout := s.settleTimeout
+	if timeout <= 0 {
+		timeout = 90 * time.Second
+	}
+	s.mu.Lock()
+	kind := ""
+	if i := s.store.indexByID(id); i >= 0 && s.store.data.Accounts[i].SettingsJob != nil {
+		kind = s.store.data.Accounts[i].SettingsJob.Kind
+	}
+	s.mu.Unlock()
+	if err := s.applySettingsWhenReady(id, timeout); err != nil {
+		res.Warning = fmt.Sprintf(L("Les %s n'ont pas pu être appliqués (%v). Swapr réessaiera la prochaine fois que tu passeras sur ce compte.", "The %s couldn't be applied (%v). Swapr will try again the next time you switch to this account."), settingsLabel(kind), err)
+	} else if kind == settingsRestore {
+		res.Message += " " + L("Anciens réglages VALORANT remis.", "Previous VALORANT settings put back.")
+	} else if kind != "" {
+		res.Message += " " + L("Réglages VALORANT copiés.", "VALORANT settings copied.")
+	}
+	if launch == launchValorant || launch == launchLeague {
+		s.mu.Lock()
+		err := s.launch(launch)
+		s.mu.Unlock()
+		if err != nil {
+			return res, err
+		}
+	}
+	return res, nil
 }
 
 // ---------- Internal helpers (called with s.mu locked) ----------

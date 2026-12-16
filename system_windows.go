@@ -143,3 +143,8 @@ func (winSystem) ValorantProfile(riotDir, puuid string) (valProfile, bool) {
 }
 
 func (winSystem) OpenURL(url string) error { return openURL(url) }
+
+func (winSystem) GetSettings(riotDir string) ([]byte, error) { return getPlayerSettings(riotDir) }
+func (winSystem) PutSettings(riotDir string, data []byte) error {
+	return putPlayerSettings(riotDir, data)
+}

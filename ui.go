@@ -89,6 +89,16 @@ func (u *UI) Handler() http.Handler {
 	mux.HandleFunc("/api/delete", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.Delete(req.ID)
 	})))
+	// VALORANT settings copy (valsettings.go).
+	mux.HandleFunc("/api/valorant-settings/copy", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return u.sw.CopySettings(req.ID, req.IDs)
+	})))
+	mux.HandleFunc("/api/valorant-settings/restore", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return u.sw.RestoreSettings(req.ID)
+	})))
+	mux.HandleFunc("/api/valorant-settings/cancel", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.CancelSettings(req.ID)
+	})))
 	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil && req.Startup == nil {
 			return Result{}, errors.New(L("réglage manquant", "missing setting"))
@@ -265,14 +275,15 @@ func (u *UI) guard(post bool, next http.HandlerFunc) http.HandlerFunc {
 }
 
 type apiRequest struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	CloseGames  bool   `json:"closeGames"`
-	Launch      *int   `json:"launch"`
-	Lang        string `json:"lang"`
-	UpdateCheck *bool  `json:"updateCheck"`
-	StartMenu   *bool  `json:"startMenu"`
-	Startup     *bool  `json:"startup"`
+	ID          string   `json:"id"`
+	IDs         []string `json:"ids"`
+	Name        string   `json:"name"`
+	CloseGames  bool     `json:"closeGames"`
+	Launch      *int     `json:"launch"`
+	Lang        string   `json:"lang"`
+	UpdateCheck *bool    `json:"updateCheck"`
+	StartMenu   *bool    `json:"startMenu"`
+	Startup     *bool    `json:"startup"`
 }
 
 type apiResponse struct {

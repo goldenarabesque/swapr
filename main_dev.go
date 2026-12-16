@@ -10,6 +10,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -78,6 +79,7 @@ type devSystem struct {
 	riotDir string
 	procs   map[string]bool
 	names   map[string]string // PUUID → Riot ID
+	prefs   map[string][]byte // PUUID → VALORANT settings
 }
 
 func (d *devSystem) Processes() ([]string, error) {
@@ -126,6 +128,32 @@ func (d *devSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 	return p, ok
 }
 func (d *devSystem) OpenURL(u string) error { fmt.Println("open:", u); return nil }
+
+// Fake VALORANT settings: each account starts with its own crosshair colour.
+func (d *devSystem) GetSettings(dir string) ([]byte, error) {
+	id, ok := d.Identity(dir)
+	if !ok {
+		return nil, errors.New("not signed in")
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if b, ok := d.prefs[id.PUUID]; ok {
+		return b, nil
+	}
+	return []byte(`{"stringSettings":[{"settingEnum":"EAresStringSettingName::CrosshairColor","value":"` + id.PUUID + `"}]}`), nil
+}
+func (d *devSystem) PutSettings(dir string, data []byte) error {
+	id, ok := d.Identity(dir)
+	if !ok {
+		return errors.New("not signed in")
+	}
+	time.Sleep(400 * time.Millisecond)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.prefs[id.PUUID] = append([]byte(nil), data...)
+	fmt.Printf("settings written for %s: %s\n", id.RiotID, data)
+	return nil
+}
 
 const devYAML = "riot-login:\n  persist:\n    session:\n      cookies:\n        - name: \"ssid\"\n          value: \"SSID-%s\"\n        - name: \"sub\"\n          value: \"%s\"\n"
 
@@ -180,7 +208,7 @@ func main() {
 		return nil
 	}
 	riotDir := filepath.Join(root, "Riot Client")
-	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}}
+	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}, prefs: map[string][]byte{}}
 	sw, err := newSwitcher(riotDir, filepath.Join(root, "Swapr"), devCipher{}, sys)
 	if err != nil {
 		panic(err)

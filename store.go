@@ -28,6 +28,9 @@ type Account struct {
 	Rank    int       `json:"rank,omitempty"`
 	Level   int       `json:"level,omitempty"`
 	StatsAt time.Time `json:"statsAt,omitempty"`
+
+	// VALORANT settings change waiting for this account (valsettings.go).
+	SettingsJob *SettingsJob `json:"settingsJob,omitempty"`
 }
 
 type storeData struct {
@@ -56,6 +59,8 @@ type Cipher interface {
 //	sessions\<id>.bin    each account's session, encrypted
 //	sauvegardes\*.bin    automatic backups, encrypted (last 10)
 //	cartes\*.png         VALORANT player-card images (cached)
+//	reglages\*.json      VALORANT settings being copied, and each account's
+//	                     settings from before the last copy (valsettings.go)
 type Store struct {
 	dir    string
 	cipher Cipher

@@ -138,6 +138,9 @@ main { overflow-y: auto; padding: 4px 20px 18px; scrollbar-width: thin; scrollba
 .tag svg { width: 13px; height: 13px; stroke-width: 2.4; }
 .tag.ok { color: #fff; background: var(--accent); }
 .tag.warn { color: var(--warn); background: var(--warn-soft); }
+.pending { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #8fd3ff; background: rgba(80, 170, 255, .14); cursor: help; }
+.pending svg { width: 11px; height: 11px; stroke-width: 2.4; }
+.modal .pick { display: grid; gap: 12px; margin-top: 16px; }
 
 /* ---------- Liste des comptes ---------- */
 .accounts-section { margin-top: 22px; }

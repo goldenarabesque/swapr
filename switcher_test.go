@@ -26,6 +26,10 @@ type fakeSystem struct {
 	quits    int
 	profiles map[string]valProfile
 	opened   []string
+	prefs    map[string][]byte // PUUID → VALORANT settings
+	prefsErr error             // returned by GetSettings
+	puts     int
+	onLaunch func(args []string)
 }
 
 func (f *fakeSystem) Processes() ([]string, error) {
@@ -49,6 +53,33 @@ func (f *fakeSystem) CloseProcesses(names []string, _ time.Duration) error {
 func (f *fakeSystem) Launch(exe string, args []string) error {
 	f.launched = append(f.launched, append([]string{filepath.Base(exe)}, args...))
 	f.procs["riotclientservices.exe"] = true
+	if f.onLaunch != nil {
+		f.onLaunch(args)
+	}
+	return nil
+}
+func (f *fakeSystem) GetSettings(string) ([]byte, error) {
+	if f.prefsErr != nil {
+		return nil, f.prefsErr
+	}
+	if !f.hasIdent {
+		return nil, errors.New("not signed in")
+	}
+	b, ok := f.prefs[f.ident.PUUID]
+	if !ok {
+		return nil, &httpStatusError{Code: 404}
+	}
+	return b, nil
+}
+func (f *fakeSystem) PutSettings(_ string, data []byte) error {
+	if !f.hasIdent {
+		return errors.New("not signed in")
+	}
+	if f.prefs == nil {
+		f.prefs = map[string][]byte{}
+	}
+	f.prefs[f.ident.PUUID] = append([]byte(nil), data...)
+	f.puts++
 	return nil
 }
 func (f *fakeSystem) Identity(string) (riotIdentity, bool) { return f.ident, f.hasIdent }
