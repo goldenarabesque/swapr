@@ -1,22 +1,21 @@
 # Code signing policy
 
-Official Windows builds of Swapr are Authenticode-signed through the free
-[SignPath Foundation](https://signpath.org/) open-source program.
-
-> Free code signing provided by [SignPath.io](https://signpath.io/), certificate
-> by [SignPath Foundation](https://signpath.org/).
+Swapr plans to sign its official Windows builds with Authenticode through the
+free [SignPath Foundation](https://signpath.org/) open-source program. This
+policy describes how signing will work once it is in place.
 
 ## Status
 
-Swapr has applied to the SignPath Foundation open-source program. Until the
-application is approved and signing is wired into the release workflow, the
-release artifacts are **unsigned**; verify them with the published SHA-256
-checksums and the GitHub build provenance attestation instead (see README.md).
+Swapr's first application to the SignPath Foundation program was declined
+because the project was too new; it will apply again once it is better
+established. Until signing is wired into the release workflow, the release
+artifacts are **unsigned**: verify them with the published SHA-256 checksums
+and the GitHub build provenance attestation instead (see README.md).
 
 ## Scope
 
 Only the Windows release artifact built by `.github/workflows/release.yml` from a
-tagged commit of this repository is signed:
+tagged commit of this repository will be signed:
 
 - `Swapr.exe`
 
@@ -29,7 +28,7 @@ signed and is not covered by this policy.
   `goldenarabesque/swapr` repository, on GitHub-hosted runners.
 - The build compiles the tagged source with the Go standard library only; no
   third-party Go modules are used (`go.mod` has no `require` block).
-- Every signed release is also published with SHA-256 checksums and a GitHub
+- Every release is also published with SHA-256 checksums and a GitHub
   build provenance attestation (`actions/attest-build-provenance`).
 
 ## Team roles

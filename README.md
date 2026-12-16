@@ -45,7 +45,7 @@ If Swapr saves you a few logins, a ⭐ on GitHub helps other players find it.
 
 Requires Windows 10 or 11 and Microsoft Edge (installed by default). The interface opens in its own Edge app window, with a separate profile: your usual Edge is not touched.
 
-Windows builds of Swapr will be Authenticode-signed through the [SignPath Foundation](https://signpath.org/) open-source code signing program (application pending; see [CODE_SIGNING.md](CODE_SIGNING.md)). Until then the `.exe` is unsigned, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**.
+The `.exe` isn't code-signed yet, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**. Swapr will apply again to the [SignPath Foundation](https://signpath.org/) free signing program for open-source projects once it is better established (see [CODE_SIGNING.md](CODE_SIGNING.md)).
 
 <img src="docs/banners/how-to-use.png" alt="How to use" width="100%">
 
