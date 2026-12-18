@@ -77,8 +77,25 @@ jobs:
             echo "::notice::WINGET_TOKEN isn't set: skipping the WinGet update."
             echo "set=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Open the WinGet update
+      # Until the first submission (microsoft/winget-pkgs#500660) is merged,
+      # WinGet has no majhul.Swapr to update: skip quietly instead of failing.
+      # Once it's there, re-run this job from the latest release to catch up.
+      - name: Check that WinGet knows Swapr
+        id: known
         if: steps.token.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/m/majhul/Swapr)
+          if [ "$code" = "404" ]; then
+            echo "::notice::majhul.Swapr isn't in WinGet yet (first submission still under review): skipping this update."
+            echo "known=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "known=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open the WinGet update
+        if: steps.token.outputs.set == 'true' && steps.known.outputs.known == 'true'
         # WinGet Releaser v2, pinned to a commit
         uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
         with:
