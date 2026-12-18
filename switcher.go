@@ -203,12 +203,7 @@ func (s *Switcher) Status() Status {
 		prof, hasProf = s.sys.ValorantProfile(s.riotDir, ident.PUUID)
 	}
 	startup := s.StartupEnabled()
-	persisted := false
-	for _, f := range loginFiles {
-		if b, err := os.ReadFile(filepath.Join(s.riotDir, filepath.FromSlash(f))); err == nil && strings.Contains(string(b), "ssid") {
-			persisted = true
-		}
-	}
+	persisted := persistedOnDisk(s.riotDir)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -223,6 +218,7 @@ func (s *Switcher) Status() Status {
 		if idx < 0 {
 			st.Session = SessionInfo{State: "unsaved", RiotID: ident.RiotID}
 		}
+		s.syncIDFile(idx, diskID, ident.PUUID)
 	} else if idx = s.store.indexByID(diskID); idx < 0 && persisted {
 		st.Session = SessionInfo{State: "unsaved"}
 	}
@@ -248,6 +244,25 @@ func (s *Switcher) Status() Status {
 
 // applyProfile records an account's card, rank and level, and
 // starts downloading the card images if needed.
+// syncIDFile keeps Swapr-ID.txt in step with the account really signed in
+// (you can change accounts inside the Riot Client itself). Recent clients
+// no longer write the player ID in their session file, so this file is what
+// tells, when the client is closed, whose session is on disk. s.mu is held.
+func (s *Switcher) syncIDFile(idx int, diskID, puuid string) {
+	if idx >= 0 {
+		if a := s.store.data.Accounts[idx]; a.ID != diskID {
+			_ = os.WriteFile(filepath.Join(s.riotDir, idFileName), []byte(a.ID), 0o644)
+		}
+		return
+	}
+	// An account not saved in Swapr is signed in: the file must not keep
+	// pointing at another one, or its session could be saved over it.
+	if j := s.store.indexByID(diskID); j >= 0 && s.store.data.Accounts[j].PUUID != "" && s.store.data.Accounts[j].PUUID != puuid {
+		_ = os.Remove(filepath.Join(s.riotDir, idFileName))
+		_ = os.Remove(filepath.Join(s.riotDir, legacyIDFileName))
+	}
+}
+
 func (s *Switcher) applyProfile(idx int, prof valProfile) {
 	a := &s.store.data.Accounts[idx]
 	if prof.CardID != "" && prof.CardID != a.CardID {
@@ -592,6 +607,11 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 	targetEntries, err := decodeEntries(plain)
 	if err != nil {
 		return Result{}, false, fmt.Errorf(L("Session de « %s » : %w\n\nReconnecte-toi à ce compte, puis réenregistre-le.", "Session of “%s”: %w\n\nSign in to this account again, then save it again."), target.Name, err)
+	}
+	if !hasLogin(targetEntries) {
+		// Saved while signed out (possible before 1.2.1 with recent Riot
+		// Clients): switching would only land on the sign-in screen.
+		return Result{}, false, fmt.Errorf(L("La session enregistrée de « %s » n'est plus connectée.\n\nConnecte-toi à ce compte dans le Riot Client en cochant « Rester connecté », puis clique sur Mettre à jour dans Swapr.", "The saved session of “%s” is no longer signed in.\n\nSign in to this account in the Riot Client with “Stay signed in” checked, then click Update in Swapr."), target.Name)
 	}
 
 	procs, _ := s.sys.Processes()

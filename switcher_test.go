@@ -510,3 +510,173 @@ func TestAPILocaleDeBoutEnBout(t *testing.T) {
 		t.Fatal("une erreur était attendue avec un mauvais mot de passe")
 	}
 }
+
+// pslTemplate: the session file of recent Riot Clients (v144, end of 2026):
+// the sign-in is psl > authorization > riot-client, "null" once signed out.
+const pslTemplate = `psl:
+    authorization:
+        riot-client: %s
+rso-authenticator:
+    tdid:
+        domain: "riotgames.com"
+        expiryTime: 1828000000
+        hostOnly: false
+        httpOnly: true
+        name: "tdid"
+        path: "/"
+        persistent: true
+        secureOnly: true
+        value: "TDID-device"
+`
+
+// loginPSL: a sign-in with a recent client. token "" = signed out (null).
+func (e *env) loginPSL(puuid, token, riotID string) {
+	e.t.Helper()
+	val := "null"
+	if token != "" {
+		val = `"AUTH-` + token + `"`
+	}
+	must(e.t, os.MkdirAll(filepath.Join(e.riotDir, "Data"), 0o755))
+	must(e.t, os.MkdirAll(filepath.Join(e.riotDir, "Config"), 0o755))
+	must(e.t, os.WriteFile(filepath.Join(e.riotDir, "Data", "RiotGamesPrivateSettings.yaml"), []byte(fmt.Sprintf(pslTemplate, val)), 0o644))
+	must(e.t, os.WriteFile(filepath.Join(e.riotDir, "Config", "RiotClientSettings.yaml"), []byte("region: EU"), 0o644))
+	e.sys.procs["riotclientservices.exe"] = true
+	e.sys.ident = riotIdentity{PUUID: puuid, RiotID: riotID}
+	e.sys.hasIdent = token != ""
+}
+
+func TestFormatPSLDuRiotClient(t *testing.T) {
+	for _, c := range []struct {
+		yaml string
+		in   bool
+	}{
+		{fmt.Sprintf(pslTemplate, "null"), false},
+		{fmt.Sprintf(pslTemplate, "~"), false},
+		{fmt.Sprintf(pslTemplate, `""`), false},
+		{fmt.Sprintf(pslTemplate, `"eyJhbGciOi.payload.sig"`), true},
+		{"psl:\n    authorization:\n        riot-client:\n            accessToken: \"x\"\n            refreshToken: \"y\"\n", true},
+		{"psl:\n    authorization:\n        riot-client:\n            accessToken: null\n", false},
+		{"psl:\n    authorization: null\nrso-authenticator:\n    tdid:\n        value: \"abc\"\n", false},
+		{"rso-authenticator:\n    psl: x\n    authorization:\n        riot-client: \"abc\"\n", false}, // psl pas en tête de fichier
+		{fmt.Sprintf(yamlTemplate, "S1", "aaaa-1111-aaaa"), false},
+	} {
+		if got := pslSignedIn(c.yaml); got != c.in {
+			t.Errorf("pslSignedIn = %v, attendu %v pour :\n%s", got, c.in, c.yaml)
+		}
+	}
+	signedOut := []entry{{Path: "Data/RiotGamesPrivateSettings.yaml", Data: []byte(fmt.Sprintf(pslTemplate, "null"))}}
+	if hasLogin(signedOut) || staySignedIn(signedOut) {
+		t.Fatal("un client déconnecté (null) ne doit pas compter comme une connexion")
+	}
+	signedIn := []entry{{Path: "Data/RiotGamesPrivateSettings.yaml", Data: []byte(fmt.Sprintf(pslTemplate, `"AUTH-1"`))}}
+	if !hasLogin(signedIn) || !staySignedIn(signedIn) {
+		t.Fatal("une autorisation psl doit compter comme une connexion persistante")
+	}
+	old := []entry{{Path: "Data/RiotGamesPrivateSettings.yaml", Data: []byte(fmt.Sprintf(yamlTemplate, "S1", "aaaa-1111-aaaa"))}}
+	if !hasLogin(old) || !staySignedIn(old) {
+		t.Fatal("l'ancien format (ssid) doit toujours marcher")
+	}
+}
+
+// The case that logged Hasan out: with a recent client, Swapr no longer saw
+// the sign-in, never kept Riot's renewed tokens, and could save a
+// signed-out session over a good one.
+func TestNouveauRiotClientGardeLesSessions(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Alpha#EUW")
+	res, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	if res.Warning != "" {
+		t.Fatalf("pas d'avertissement attendu avec une vraie connexion : %s", res.Warning)
+	}
+	a := e.accountByName("Alpha#EUW")
+	_, err = e.sw.AddNew(false)
+	must(t, err)
+	e.loginPSL("bbbb-2222-bbbb", "B1", "Bravo#EUW")
+	_, err = e.sw.SaveCurrent("", false)
+	must(t, err)
+	b := e.accountByName("Bravo#EUW")
+
+	// Riot renews B's authorization while it's open: switching to A keeps
+	// B's new one (with the old one only, B would be signed out next time).
+	e.loginPSL("bbbb-2222-bbbb", "B2", "Bravo#EUW")
+	_, err = e.sw.SwitchTo(a.ID, launchClient, false)
+	must(t, err)
+	if !strings.Contains(e.diskYAML(), "AUTH-A1") || !strings.Contains(e.storedYAML(b.ID), "AUTH-B2") {
+		t.Fatalf("sessions : disque %q, B %q", e.diskYAML(), e.storedYAML(b.ID))
+	}
+
+	// A gets signed out in the client (null): switching away must not
+	// save that over A's good session.
+	e.loginPSL("aaaa-1111-aaaa", "", "Alpha#EUW")
+	_, err = e.sw.SwitchTo(b.ID, launchClient, false)
+	must(t, err)
+	if !strings.Contains(e.storedYAML(a.ID), "AUTH-A1") {
+		t.Fatalf("la bonne session de A a été écrasée : %q", e.storedYAML(a.ID))
+	}
+
+	// "Update" on a signed-out client is refused instead of saving nothing.
+	e.loginPSL("bbbb-2222-bbbb", "", "Bravo#EUW")
+	if _, err := e.sw.SaveCurrent("", false); err == nil || !strings.Contains(err.Error(), "Rester connecté") {
+		t.Fatalf("l'enregistrement d'un client déconnecté aurait dû être refusé : %v", err)
+	}
+	if !strings.Contains(e.storedYAML(b.ID), "AUTH-B2") {
+		t.Fatal("la session de B ne devait pas changer")
+	}
+}
+
+// Changing account inside the Riot Client: Swapr-ID.txt follows, so the
+// session on disk is never taken for the wrong account.
+func TestFichierIDSuitLeCompteConnecte(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Alpha#EUW")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	a := e.accountByName("Alpha#EUW")
+	_, err = e.sw.AddNew(false)
+	must(t, err)
+	e.loginPSL("bbbb-2222-bbbb", "B1", "Bravo#EUW")
+	_, err = e.sw.SaveCurrent("", false)
+	must(t, err)
+	b := e.accountByName("Bravo#EUW")
+
+	// In the client itself, B signs out and A signs in: the ID file still says B.
+	e.loginPSL("aaaa-1111-aaaa", "A2", "Alpha#EUW")
+	must(t, os.WriteFile(filepath.Join(e.riotDir, idFileName), []byte(b.ID), 0o644))
+	e.sw.Status()
+	if e.sw.CurrentID() != a.ID {
+		t.Fatalf("le fichier d'ID aurait dû passer à A : %q", e.sw.CurrentID())
+	}
+	// An account Swapr doesn't know: the file no longer points at A.
+	e.loginPSL("cccc-3333-cccc", "C1", "Charlie#EUW")
+	e.sw.Status()
+	if e.sw.CurrentID() != "" {
+		t.Fatalf("le fichier d'ID aurait dû être retiré : %q", e.sw.CurrentID())
+	}
+	// Then, the client closed, a switch must not save C's session as A's.
+	delete(e.sys.procs, "riotclientservices.exe")
+	e.sys.hasIdent = false
+	_, err = e.sw.SwitchTo(b.ID, launchNothing, false)
+	must(t, err)
+	if strings.Contains(e.storedYAML(a.ID), "AUTH-C1") {
+		t.Fatal("la session de C a été enregistrée comme celle de A")
+	}
+}
+
+// A session saved while signed out (older Swapr with a recent client):
+// switching to it says what to do instead of landing on the sign-in screen.
+func TestSessionEnregistreeDeconnectee(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Alpha#EUW")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	a := e.accountByName("Alpha#EUW")
+	dead := encodeEntries(entriesWithID([]entry{{Path: "Data/RiotGamesPrivateSettings.yaml", Data: []byte(fmt.Sprintf(pslTemplate, "null"))}}, a.ID))
+	must(t, e.sw.store.writeSession(a.ID, dead))
+	e.loginPSL("bbbb-2222-bbbb", "B1", "Bravo#EUW")
+	closed := e.sys.closed
+	_, err = e.sw.SwitchTo(a.ID, launchClient, false)
+	if err == nil || !strings.Contains(err.Error(), "Rester connecté") || e.sys.closed != closed || !strings.Contains(e.diskYAML(), "AUTH-B1") {
+		t.Fatalf("le changement aurait dû être refusé sans rien toucher : %v", err)
+	}
+}

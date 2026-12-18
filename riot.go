@@ -267,14 +267,97 @@ func loginTexts(entries []entry) []string {
 	return out
 }
 
-// hasLogin: does the session contain a sign-in file?
-func hasLogin(entries []entry) bool { return len(loginTexts(entries)) > 0 }
+// Recent Riot Clients (v144 and later, end of 2026) keep the sign-in in
+// RiotGamesPrivateSettings.yaml under psl > authorization > riot-client, and
+// write "null" there when you sign out: no more "ssid" cookie. Older ones
+// kept "ssid"/"sub" cookies under riot-login.
+func pslFormat(text string) bool {
+	for _, l := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		if k, _, ok := strings.Cut(l, ":"); ok && strings.TrimSpace(k) == "psl" && !strings.HasPrefix(l, " ") && !strings.HasPrefix(l, "\t") {
+			return true
+		}
+	}
+	return false
+}
 
-// staySignedIn: is an "ssid" token (persistent sign-in) present?
+// pslSignedIn: does psl > authorization hold a sign-in (not null)?
+func pslSignedIn(text string) bool {
+	inPSL, inAuth := false, false
+	pslInd, authInd := 0, 0
+	for _, raw := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		ind := len(raw) - len(strings.TrimLeft(raw, " \t"))
+		if inAuth && ind <= authInd {
+			inAuth = false
+		}
+		if inPSL && ind <= pslInd {
+			inPSL, inAuth = false, false
+		}
+		k, v, hasColon := strings.Cut(strings.TrimPrefix(line, "- "), ":")
+		k = strings.Trim(strings.TrimSpace(k), `"'`)
+		switch {
+		case !inPSL:
+			if hasColon && k == "psl" {
+				inPSL, pslInd = true, ind
+			}
+		case !inAuth:
+			if hasColon && k == "authorization" {
+				if yamlPresent(v) {
+					return true
+				}
+				inAuth, authInd = true, ind
+			}
+		default: // under psl > authorization: riot-client (or another product)
+			if (hasColon && yamlPresent(v)) || (!hasColon && yamlPresent(line)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// yamlPresent: a YAML value that holds something (not empty, not null).
+func yamlPresent(v string) bool {
+	switch strings.TrimSpace(v) {
+	case "", "null", "Null", "NULL", "~", "''", `""`, "{}", "[]":
+		return false
+	}
+	return true
+}
+
+// hasLogin: does the session contain a sign-in? (A recent client's file
+// that only says "null" doesn't count: that's a signed-out client.)
+func hasLogin(entries []entry) bool {
+	for _, t := range loginTexts(entries) {
+		if !pslFormat(t) || pslSignedIn(t) {
+			return true
+		}
+	}
+	return false
+}
+
+// staySignedIn: is a persistent sign-in present? An "ssid" token (older
+// clients) or a psl authorization (recent ones, only kept with "Stay
+// signed in").
 func staySignedIn(entries []entry) bool {
 	for _, t := range loginTexts(entries) {
-		if strings.Contains(t, "ssid") {
+		if strings.Contains(t, "ssid") || pslSignedIn(t) {
 			return true
+		}
+	}
+	return false
+}
+
+// persistedOnDisk: the same check, on the files in the Riot Client folder.
+func persistedOnDisk(base string) bool {
+	for _, f := range loginFiles {
+		if b, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(f))); err == nil {
+			if strings.Contains(string(b), "ssid") || pslSignedIn(string(b)) {
+				return true
+			}
 		}
 	}
 	return false
