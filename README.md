@@ -76,7 +76,7 @@ You don't have to trust us: the code is short and readable, and every release is
 | Where | Why |
 | --- | --- |
 | `127.0.0.1` (Swapr itself) | The interface talks to the .exe through a local server on a random port, protected by a secret token that changes at every launch. Not reachable from the network. |
-| `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), and to ask the Riot Client to close cleanly. Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
+| `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), to ask the Riot Client to close cleanly, and, when you pick VALORANT or League after a switch, to press its Play button for you once the account is signed in (the Riot Client no longer starts the game on its own). Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
 | `player-preferences-euc1.pp.sgp.pvp.net`, or `playerpreferences.riotgames.com` if the first doesn't answer (Riot's settings service) | Only when you use **Copy VALORANT settings** or **Put back previous settings**: reads or writes the signed-in account's VALORANT settings, with that account's own session, like the game does. Swapr first checks the session belongs to the right account. The session is kept in memory for that request only, never saved or logged. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
 | `tracker.gg` | Opened in your browser, only when you click **tracker.gg stats**. |
@@ -115,6 +115,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
 | `valsettings.go` | Copy VALORANT settings between accounts (applied at the next switch, after saving the target's own settings) |
+| `play.go` | Presses the Riot Client's Play button after a switch, once the account is signed in |
 | `prefsapi.go` | Reads and writes an account's VALORANT settings on Riot's settings service, with the session the Riot Client gives |
 | `update.go` | Optional update check (latest release on GitHub) |
 | `shortcut.go`, `shortcut_windows.go` | Start menu shortcut (Windows Shell IShellLink, no script) |

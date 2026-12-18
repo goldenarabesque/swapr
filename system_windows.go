@@ -150,3 +150,4 @@ func (winSystem) GetSettings(riotDir, puuid string) ([]byte, error) {
 func (winSystem) PutSettings(riotDir, puuid string, data []byte) error {
 	return putPlayerSettings(riotDir, puuid, data)
 }
+func (winSystem) PressPlay(riotDir, product string) error { return pressPlay(riotDir, product) }

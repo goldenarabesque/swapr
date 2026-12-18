@@ -30,6 +30,11 @@ type fakeSystem struct {
 	prefsErr error             // returned by GetSettings
 	puts     int
 	onLaunch func(args []string)
+	played   []string     // PressPlay calls
+	idCalls  int          // Identity calls
+	idAfter  int          // Identity says "signed out" for the first idAfter calls
+	onPlay   func(string) // e.g. the game starts
+	playErr  error
 }
 
 func (f *fakeSystem) Processes() ([]string, error) {
@@ -88,13 +93,29 @@ func (f *fakeSystem) PutSettings(_, puuid string, data []byte) error {
 	f.puts++
 	return nil
 }
-func (f *fakeSystem) Identity(string) (riotIdentity, bool) { return f.ident, f.hasIdent }
-func (f *fakeSystem) QuitClient(string) bool               { f.quits++; return true }
+func (f *fakeSystem) Identity(string) (riotIdentity, bool) {
+	f.idCalls++
+	if f.idCalls <= f.idAfter {
+		return riotIdentity{}, false
+	}
+	return f.ident, f.hasIdent
+}
+func (f *fakeSystem) QuitClient(string) bool { f.quits++; return true }
 func (f *fakeSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 	p, ok := f.profiles[puuid]
 	return p, ok
 }
 func (f *fakeSystem) OpenURL(u string) error { f.opened = append(f.opened, u); return nil }
+func (f *fakeSystem) PressPlay(_, product string) error {
+	if f.playErr != nil {
+		return f.playErr
+	}
+	f.played = append(f.played, product)
+	if f.onPlay != nil {
+		f.onPlay(product)
+	}
+	return nil
+}
 
 type fakeCipher struct{}
 
@@ -134,6 +155,7 @@ type env struct {
 	riotDir string
 	sys     *fakeSystem
 	sw      *Switcher
+	plays   []func()
 }
 
 func newEnv(t *testing.T) *env {
@@ -149,7 +171,20 @@ func newEnv(t *testing.T) *env {
 	must(t, os.MkdirAll(filepath.Dir(exe), 0o755))
 	must(t, os.WriteFile(exe, []byte("exe"), 0o755))
 	sw.store.data.ClientPath = exe
-	return &env{t: t, riotDir: riotDir, sys: sys, sw: sw}
+	e := &env{t: t, riotDir: riotDir, sys: sys, sw: sw}
+	// "Press Play" runs by hand in tests (runPlay), never in the background.
+	sw.spawn = func(f func()) { e.plays = append(e.plays, f) }
+	sw.playPoll, sw.playSpacing, sw.playTimeout = time.Millisecond, time.Millisecond, 200*time.Millisecond
+	return e
+}
+
+// runPlay runs the "press Play" waits that were started, in order.
+func (e *env) runPlay() {
+	for len(e.plays) > 0 {
+		f := e.plays[0]
+		e.plays = e.plays[1:]
+		f()
+	}
 }
 
 // login simulates a "Stay signed in" sign-in in the Riot Client.
@@ -678,5 +713,87 @@ func TestSessionEnregistreeDeconnectee(t *testing.T) {
 	_, err = e.sw.SwitchTo(a.ID, launchClient, false)
 	if err == nil || !strings.Contains(err.Error(), "Rester connecté") || e.sys.closed != closed || !strings.Contains(e.diskYAML(), "AUTH-B1") {
 		t.Fatalf("le changement aurait dû être refusé sans rien toucher : %v", err)
+	}
+}
+
+// The Riot Client no longer starts the game by itself: after a switch with
+// VALORANT or League, Swapr presses Play once the account is signed in.
+func TestJouerApresLeChangement(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Alpha#EUW")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	a := e.accountByName("Alpha#EUW")
+	_, err = e.sw.AddNew(false)
+	must(t, err)
+	e.loginPSL("bbbb-2222-bbbb", "B1", "Bravo#EUW")
+	_, err = e.sw.SaveCurrent("", false)
+	must(t, err)
+	e.plays = nil
+
+	// Switch to A with VALORANT: Play is pressed once A is signed in
+	// (here after a few checks), and only once: the game then runs.
+	e.sys.onLaunch = func([]string) { e.sys.ident = riotIdentity{PUUID: "aaaa-1111-aaaa"}; e.sys.hasIdent = true }
+	e.sys.idCalls, e.sys.idAfter = 0, 3
+	e.sys.onPlay = func(string) { e.sys.procs["valorant-win64-shipping.exe"] = true }
+	_, err = e.sw.SwitchTo(a.ID, launchValorant, false)
+	must(t, err)
+	e.runPlay()
+	if strings.Join(e.sys.played, ",") != "valorant" {
+		t.Fatalf("Jouer aurait dû être pressé une fois pour VALORANT : %v", e.sys.played)
+	}
+
+	// League: the right product, and nothing if the game is already open.
+	delete(e.sys.procs, "valorant-win64-shipping.exe")
+	e.sys.played, e.sys.onPlay = nil, nil
+	e.sys.procs["leagueclientux.exe"] = true
+	_, err = e.sw.SwitchTo(a.ID, launchLeague, false)
+	must(t, err)
+	e.runPlay()
+	if len(e.sys.played) != 0 {
+		t.Fatalf("LoL déjà ouvert : rien à presser, %v", e.sys.played)
+	}
+	delete(e.sys.procs, "leagueclientux.exe")
+	_, err = e.sw.SwitchTo(a.ID, launchLeague, false)
+	must(t, err)
+	e.runPlay()
+	if len(e.sys.played) != 3 || e.sys.played[0] != "league_of_legends" {
+		t.Fatalf("sans jeu qui démarre, au plus 3 essais pour LoL : %v", e.sys.played)
+	}
+
+	// A newer launch replaces the older wait; "Client only" presses nothing.
+	e.sys.played = nil
+	e.sys.onPlay = func(string) { e.sys.procs["valorant-win64-shipping.exe"] = true }
+	must(t, e.sw.launch(launchValorant))
+	must(t, e.sw.launch(launchValorant))
+	must(t, e.sw.launch(launchClient))
+	e.runPlay()
+	if len(e.sys.played) != 0 {
+		t.Fatalf("seul le dernier lancement compte (Client seul) : %v", e.sys.played)
+	}
+	must(t, e.sw.launch(launchValorant))
+	e.runPlay()
+	if len(e.sys.played) != 1 {
+		t.Fatalf("un appui attendu : %v", e.sys.played)
+	}
+}
+
+// Signed out (the session needs a password): Play is never pressed, and the
+// wait stops when you close the Riot Client.
+func TestJouerAttendLaConnexion(t *testing.T) {
+	e := newEnv(t)
+	e.sys.procs["riotclientservices.exe"] = true
+	e.sys.hasIdent = false
+	must(t, e.sw.launch(launchValorant))
+	e.runPlay()
+	if len(e.sys.played) != 0 {
+		t.Fatalf("jamais d'appui sans compte connecté : %v", e.sys.played)
+	}
+	e.sys.playErr = errors.New("pas prêt")
+	e.sys.hasIdent = true
+	must(t, e.sw.launch(launchValorant))
+	e.runPlay() // the client refuses every time: the wait ends at its limit
+	if len(e.sys.played) != 0 {
+		t.Fatal("un refus du client ne compte pas comme un appui")
 	}
 }

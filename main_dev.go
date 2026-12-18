@@ -111,6 +111,16 @@ func (d *devSystem) Launch(string, []string) error {
 	d.procs["riotclientservices.exe"] = true
 	return nil
 }
+func (d *devSystem) PressPlay(_, product string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if product == "valorant" {
+		d.procs["valorant-win64-shipping.exe"] = true
+	} else {
+		d.procs["leagueclient.exe"] = true
+	}
+	return nil
+}
 func (d *devSystem) Identity(dir string) (riotIdentity, bool) {
 	b, err := os.ReadFile(filepath.Join(dir, "Data", "RiotGamesPrivateSettings.yaml"))
 	if err != nil {

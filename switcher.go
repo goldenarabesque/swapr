@@ -55,6 +55,8 @@ type System interface {
 	// local API (valsettings.go): a JSON object.
 	GetSettings(riotDir, puuid string) ([]byte, error)
 	PutSettings(riotDir, puuid string, data []byte) error
+	// PressPlay asks the open Riot Client to start a game (play.go).
+	PressPlay(riotDir, product string) error
 }
 
 type Result struct {
@@ -78,6 +80,13 @@ type Switcher struct {
 	settleTimeout time.Duration        // how long to wait for the account after a switch (0: default)
 	applying      atomic.Bool          // a background apply is running
 	settingsTried map[string]time.Time // last background attempt per account
+
+	// Pressing Play for you after a switch (play.go).
+	playGen     atomic.Int64  // the latest launch; older ones stop
+	playPoll    time.Duration // 0: defaults
+	playSpacing time.Duration
+	playTimeout time.Duration
+	spawn       func(func()) // runs it in the background (tests run it by hand)
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -814,6 +823,7 @@ func (s *Switcher) snapshotCurrent(ident riotIdentity, has bool) ([]entry, int, 
 
 func (s *Switcher) launch(option int) error {
 	if option == launchNothing {
+		s.startPressPlay(option) // ends a previous wait to press Play
 		return nil
 	}
 	exe := s.clientExe()
@@ -830,6 +840,7 @@ func (s *Switcher) launch(option int) error {
 	if err := s.sys.Launch(exe, args); err != nil {
 		return fmt.Errorf(L("lancement du Riot Client impossible : %w", "could not launch the Riot Client: %w"), err)
 	}
+	s.startPressPlay(option)
 	return nil
 }
 
