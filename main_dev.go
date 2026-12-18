@@ -130,9 +130,9 @@ func (d *devSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 func (d *devSystem) OpenURL(u string) error { fmt.Println("open:", u); return nil }
 
 // Fake VALORANT settings: each account starts with its own crosshair colour.
-func (d *devSystem) GetSettings(dir string) ([]byte, error) {
+func (d *devSystem) GetSettings(dir, puuid string) ([]byte, error) {
 	id, ok := d.Identity(dir)
-	if !ok {
+	if !ok || id.PUUID != puuid {
 		return nil, errors.New("not signed in")
 	}
 	d.mu.Lock()
@@ -142,9 +142,9 @@ func (d *devSystem) GetSettings(dir string) ([]byte, error) {
 	}
 	return []byte(`{"stringSettings":[{"settingEnum":"EAresStringSettingName::CrosshairColor","value":"` + id.PUUID + `"}]}`), nil
 }
-func (d *devSystem) PutSettings(dir string, data []byte) error {
+func (d *devSystem) PutSettings(dir, puuid string, data []byte) error {
 	id, ok := d.Identity(dir)
-	if !ok {
+	if !ok || id.PUUID != puuid {
 		return errors.New("not signed in")
 	}
 	time.Sleep(400 * time.Millisecond)

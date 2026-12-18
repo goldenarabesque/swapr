@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,11 +15,11 @@ import (
 // Copying VALORANT settings between your accounts.
 //
 // VALORANT keeps most settings (crosshairs, keybinds, sensitivity, HUD…) on
-// Riot's servers, per account: the "Ares.PlayerSettings" document. The Riot
-// Client exposes the signed-in account's copy on its local API, so Swapr
-// reads and writes it there, on 127.0.0.1, like it already asks who is
-// signed in. This is not an official Riot API: it can stop working if Riot
-// changes it, and the feature only runs when you ask for it.
+// Riot's servers, per account: the "Ares.PlayerSettings" document. Swapr
+// reads and writes it on Riot's settings service with the signed-in
+// account's own session, which the Riot Client gives it (prefsapi.go).
+// This is not an official Riot API: it can stop working if Riot changes it,
+// and the feature only runs when you ask for it.
 //
 // Copying works in two steps, because only the signed-in account's settings
 // can be read or written:
@@ -32,8 +31,6 @@ import (
 //     settings first (reglages\avant-<id>.json), writes the copied ones, and
 //     only then opens the game. "Put back the previous settings" writes that
 //     saved file the same way.
-
-const settingsEndpoint = "/player-preferences/v1/data-json/Ares.PlayerSettings"
 
 const (
 	settingsCopy    = "copy"
@@ -60,42 +57,6 @@ func cleanSettings(data []byte) ([]byte, error) {
 		return nil, errSettingsFormat
 	}
 	return buf.Bytes(), nil
-}
-
-// getPlayerSettings reads the signed-in account's VALORANT settings from the Riot Client.
-func getPlayerSettings(riotDir string) ([]byte, error) {
-	body, err := localCall(riotDir, http.MethodGet, settingsEndpoint, nil, 8<<20, 10*time.Second)
-	if err != nil {
-		return nil, err
-	}
-	var resp struct {
-		Data json.RawMessage `json:"data"`
-	}
-	if json.Unmarshal(body, &resp) != nil || len(resp.Data) == 0 {
-		return nil, errSettingsFormat
-	}
-	return cleanSettings(resp.Data)
-}
-
-// putPlayerSettings writes settings for the signed-in account through the Riot Client.
-func putPlayerSettings(riotDir string, data []byte) error {
-	body, err := localCall(riotDir, http.MethodPut, settingsEndpoint, data, 8<<20, 15*time.Second)
-	if err != nil {
-		return err
-	}
-	var resp map[string]json.RawMessage
-	if json.Unmarshal(body, &resp) != nil {
-		return errSettingsFormat
-	}
-	if _, ok := resp["data"]; !ok {
-		return errSettingsFormat
-	}
-	return nil
-}
-
-func isNotFound(err error) bool {
-	var st *httpStatusError
-	return errors.As(err, &st) && st.Code == http.StatusNotFound
 }
 
 // ---------- Files (in the store) ----------
@@ -178,7 +139,7 @@ func (s *Switcher) CopySettings(fromID string, toIDs []string) (Result, error) {
 	if !has || ident.PUUID == "" || ident.PUUID != from.PUUID {
 		return Result{}, fmt.Errorf(L("Ouvre le Riot Client sur « %s » : Swapr lit ses réglages pendant qu'il est connecté.", "Open the Riot Client on “%s”: Swapr reads its settings while it's signed in."), from.Name)
 	}
-	data, err := s.sys.GetSettings(s.riotDir)
+	data, err := s.sys.GetSettings(s.riotDir, from.PUUID)
 	if err == nil {
 		data, err = cleanSettings(data)
 	}
@@ -282,18 +243,18 @@ func (s *Switcher) applySettingsWhenReady(id string, timeout time.Duration) erro
 	s.step(L("Copie des réglages VALORANT…", "Copying VALORANT settings…"))
 	var current []byte
 	for {
-		cur, err := s.sys.GetSettings(s.riotDir)
+		cur, err := s.sys.GetSettings(s.riotDir, puuid)
 		if err == nil {
 			current = cur
 			break
 		}
-		if time.Now().After(deadline) {
-			if !isNotFound(err) {
-				return err
-			}
+		if isNotFound(err) {
 			break // an account that never played: nothing to save first
 		}
-		time.Sleep(poll)
+		if !settingsRetryable(err) || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(max(poll, 2*time.Second)) // not too often: these go to Riot's service
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -340,7 +301,7 @@ func (s *Switcher) applySettingsLocked(i int, puuid string, current []byte) erro
 			return fmt.Errorf(L("sauvegarde des réglages actuels impossible : %w", "could not save the current settings: %w"), err)
 		}
 	}
-	if err := s.sys.PutSettings(s.riotDir, data); err != nil {
+	if err := s.sys.PutSettings(s.riotDir, puuid, data); err != nil {
 		return fmt.Errorf(L("écriture des réglages impossible : %w", "could not write the settings: %w"), err)
 	}
 	a.SettingsJob = nil

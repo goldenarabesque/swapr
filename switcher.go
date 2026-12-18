@@ -53,8 +53,8 @@ type System interface {
 	OpenURL(url string) error
 	// VALORANT settings of the signed-in account, through the Riot Client's
 	// local API (valsettings.go): a JSON object.
-	GetSettings(riotDir string) ([]byte, error)
-	PutSettings(riotDir string, data []byte) error
+	GetSettings(riotDir, puuid string) ([]byte, error)
+	PutSettings(riotDir, puuid string, data []byte) error
 }
 
 type Result struct {

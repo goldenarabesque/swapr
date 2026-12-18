@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"io"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -249,44 +249,157 @@ func TestApplicationEnArrierePlanQuandLeClientEstOuvertAlaMain(t *testing.T) {
 	}
 }
 
-func TestReglagesParLAPILocale(t *testing.T) {
-	var putBody []byte
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// fakeRiot: a Riot Client local API (lockfile + /entitlements/v1/token for
+// subject) and Riot's settings service, both over TLS like the real ones.
+func fakeRiot(t *testing.T, subject string, stored *string, firstHostDown bool) (dir string, puts *int) {
+	t.Helper()
+	puts = new(int)
+	local := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, pass, ok := r.BasicAuth(); !ok || pass != "pw123" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		if r.URL.Path != settingsEndpoint {
+		if r.URL.Path != tokenEndpoint {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		switch r.Method {
-		case http.MethodGet:
-			w.Write([]byte(`{"data": ` + prefsA + `, "modified": 1, "type": "Ares.PlayerSettings"}`))
-		case http.MethodPut:
-			if r.Header.Get("Content-Type") != "application/json" {
+		w.Write([]byte(`{"accessToken":"acc-` + subject + `","entitlements":[],"issuer":"x","subject":"` + subject + `","token":"ent-` + subject + `"}`))
+	}))
+	t.Cleanup(local.Close)
+	service := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer acc-"+subject || r.Header.Get("X-Riot-Entitlements-JWT") != "ent-"+subject ||
+			r.Header.Get("X-Riot-ClientPlatform") == "" || r.Header.Get("X-Riot-ClientVersion") == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			w.Write([]byte(`{"errorCode":"BAD_CLAIMS","message":"bad token"}`))
+			return
+		}
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/playerPref/v3/getPreference/Ares.PlayerSettings":
+			if *stored == "" {
+				w.Write([]byte(`{}`))
+				return
+			}
+			enc, _ := encodeSettings([]byte(*stored))
+			w.Write([]byte(`{"type":"Ares.PlayerSettings","data":"` + enc + `","modified":1}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/playerPref/v3/savePreference":
+			var in struct{ Type, Data string }
+			if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(r.Body).Decode(&in) != nil || in.Type != "Ares.PlayerSettings" {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
-			putBody, _ = io.ReadAll(r.Body)
-			w.Write([]byte(`{"data":` + string(putBody) + `,"type":"Ares.PlayerSettings"}`))
+			got, err := decodeSettings(in.Data)
+			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			*stored = string(got)
+			*puts++
+			w.Write([]byte(`{"type":"Ares.PlayerSettings","data":"` + in.Data + `","modified":2}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
-	defer srv.Close()
-	u, _ := url.Parse(srv.URL)
-	dir := t.TempDir()
+	t.Cleanup(service.Close)
+	down := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(down.Close)
+
+	oldHosts, oldClient := settingsHosts, settingsClient
+	settingsHosts = []string{service.URL}
+	if firstHostDown {
+		settingsHosts = []string{down.URL, service.URL}
+	}
+	settingsClient = service.Client() // trusts the test servers' certificate
+	goodHostMu.Lock()
+	goodHost = ""
+	goodHostMu.Unlock()
+	t.Cleanup(func() {
+		settingsHosts, settingsClient = oldHosts, oldClient
+		goodHostMu.Lock()
+		goodHost = ""
+		goodHostMu.Unlock()
+	})
+	u, _ := url.Parse(local.URL)
+	dir = t.TempDir()
 	must(t, os.MkdirAll(filepath.Join(dir, "Config"), 0o755))
 	must(t, os.WriteFile(filepath.Join(dir, "Config", "lockfile"), []byte("Riot Client:4242:"+u.Port()+":pw123:https"), 0o644))
+	return dir, puts
+}
 
-	got, err := getPlayerSettings(dir)
+func TestReglagesParLeServeurRiot(t *testing.T) {
+	stored := prefsA
+	dir, puts := fakeRiot(t, "puuid-a", &stored, true)
+	got, err := getPlayerSettings(dir, "puuid-a")
 	must(t, err)
 	if string(got) != prefsA {
 		t.Fatalf("réglages lus : %s", got)
 	}
-	must(t, putPlayerSettings(dir, []byte(prefsB)))
-	var v map[string]any
-	if json.Unmarshal(putBody, &v) != nil || v["stringSettings"] == nil {
-		t.Fatalf("le corps envoyé doit être l'objet des réglages : %s", putBody)
+	must(t, putPlayerSettings(dir, "puuid-a", []byte(prefsB)))
+	if *puts != 1 || stored != prefsB {
+		t.Fatalf("écriture : %d, %s", *puts, stored)
+	}
+	goodHostMu.Lock()
+	gh := goodHost
+	goodHostMu.Unlock()
+	if gh != settingsHosts[1] {
+		t.Fatalf("le serveur qui répond doit être retenu : %q", gh)
+	}
+}
+
+func TestReglagesJamaisSurLeMauvaisCompte(t *testing.T) {
+	stored := prefsA
+	dir, puts := fakeRiot(t, "puuid-b", &stored, false)
+	if _, err := getPlayerSettings(dir, "puuid-a"); !errors.Is(err, errWrongAccount) {
+		t.Fatalf("lecture : %v", err)
+	}
+	if err := putPlayerSettings(dir, "puuid-a", []byte(prefsB)); !errors.Is(err, errWrongAccount) || *puts != 0 || stored != prefsA {
+		t.Fatalf("écriture : %v, %d", err, *puts)
+	}
+}
+
+func TestCompteSansReglagesSurLeServeur(t *testing.T) {
+	stored := ""
+	dir, _ := fakeRiot(t, "puuid-a", &stored, false)
+	if _, err := getPlayerSettings(dir, "puuid-a"); !isNotFound(err) {
+		t.Fatalf("un compte sans réglages doit être reconnu : %v", err)
+	}
+}
+
+func TestRefusDuServeurRiot(t *testing.T) {
+	stored := prefsA
+	dir, _ := fakeRiot(t, "puuid-a", &stored, false)
+	settingsClient = &http.Client{Transport: headerless{settingsClient.Transport}}
+	_, err := getPlayerSettings(dir, "puuid-a")
+	var st *settingsStatusError
+	if !errors.As(err, &st) || st.Code != 401 || !strings.Contains(err.Error(), "bad token") || settingsRetryable(err) {
+		t.Fatalf("refus : %v", err)
+	}
+	if !settingsRetryable(&settingsStatusError{Code: 503}) || settingsRetryable(errWrongAccount) {
+		t.Fatal("settingsRetryable")
+	}
+}
+
+// headerless drops the session headers, to get the service's refusal.
+type headerless struct{ rt http.RoundTripper }
+
+func (h headerless) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Del("Authorization")
+	return h.rt.RoundTrip(r)
+}
+
+func TestCodageDesReglages(t *testing.T) {
+	enc, err := encodeSettings([]byte(prefsB))
+	must(t, err)
+	got, err := decodeSettings(enc)
+	if err != nil || string(got) != prefsB {
+		t.Fatalf("aller-retour : %s, %v", got, err)
+	}
+	for _, bad := range []string{"%%%", "aGVsbG8=", ""} {
+		if _, err := decodeSettings(bad); err == nil {
+			t.Fatalf("%q aurait dû être refusé", bad)
+		}
 	}
 }
 
@@ -300,7 +413,7 @@ func TestFormatDesReglages(t *testing.T) {
 	if err != nil || string(got) != `{"a":1}` {
 		t.Fatalf("compactage : %s, %v", got, err)
 	}
-	if !isNotFound(&httpStatusError{Code: 404}) || isNotFound(&httpStatusError{Code: 500}) {
+	if !isNotFound(&httpStatusError{Code: 404}) || isNotFound(&httpStatusError{Code: 500}) || !isNotFound(errNoSettings) {
 		t.Fatal("isNotFound")
 	}
 }

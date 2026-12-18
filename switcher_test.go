@@ -58,12 +58,15 @@ func (f *fakeSystem) Launch(exe string, args []string) error {
 	}
 	return nil
 }
-func (f *fakeSystem) GetSettings(string) ([]byte, error) {
+func (f *fakeSystem) GetSettings(_, puuid string) ([]byte, error) {
 	if f.prefsErr != nil {
 		return nil, f.prefsErr
 	}
 	if !f.hasIdent {
 		return nil, errors.New("not signed in")
+	}
+	if f.ident.PUUID != puuid {
+		return nil, errWrongAccount
 	}
 	b, ok := f.prefs[f.ident.PUUID]
 	if !ok {
@@ -71,9 +74,12 @@ func (f *fakeSystem) GetSettings(string) ([]byte, error) {
 	}
 	return b, nil
 }
-func (f *fakeSystem) PutSettings(_ string, data []byte) error {
+func (f *fakeSystem) PutSettings(_, puuid string, data []byte) error {
 	if !f.hasIdent {
 		return errors.New("not signed in")
+	}
+	if f.ident.PUUID != puuid {
+		return errWrongAccount
 	}
 	if f.prefs == nil {
 		f.prefs = map[string][]byte{}

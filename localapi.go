@@ -17,10 +17,10 @@ import (
 )
 
 // Riot Client local API: it runs on 127.0.0.1 when the client is
-// open. We use it to know WHO is signed in (Riot ID and PUUID), to ask
-// the client to close cleanly and, when you ask for it, to read and write
-// the signed-in account's VALORANT settings (valsettings.go). Swapr itself
-// never contacts Riot's servers: the Riot Client does.
+// open. We use it to know WHO is signed in (Riot ID and PUUID) and to ask
+// the client to close cleanly. When you copy VALORANT settings, it also
+// gives the signed-in account's session for Riot's settings service
+// (prefsapi.go): that is the only time Swapr itself talks to Riot's servers.
 
 type riotIdentity struct {
 	PUUID  string
