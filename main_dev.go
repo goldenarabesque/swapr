@@ -220,6 +220,22 @@ func main() {
 	riotDir := filepath.Join(root, "Riot Client")
 	sys := &devSystem{riotDir: riotDir, procs: map[string]bool{}, names: map[string]string{}, prefs: map[string][]byte{}}
 	sw, err := newSwitcher(riotDir, filepath.Join(root, "Swapr"), devCipher{}, sys)
+	if err == nil {
+		// Fake installed games, for "Open after switching" (DEV_NOLOL=1: no League).
+		sw.programData = filepath.Join(root, "ProgramData")
+		games := map[string]string{"valorant": "VALORANT.exe", "league_of_legends": "LeagueClient.exe"}
+		for product, exe := range games {
+			if product == "league_of_legends" && os.Getenv("DEV_NOLOL") == "1" {
+				continue
+			}
+			dir := filepath.Join(root, "Games", product)
+			_ = os.MkdirAll(dir, 0o755)
+			_ = os.WriteFile(filepath.Join(dir, exe), []byte("exe"), 0o644)
+			meta := filepath.Join(sw.programData, "Riot Games", "Metadata", product+".live")
+			_ = os.MkdirAll(meta, 0o755)
+			_ = os.WriteFile(filepath.Join(meta, product+".live.product_settings.yaml"), []byte("product_install_full_path: \""+filepath.ToSlash(dir)+"\"\n"), 0o644)
+		}
+	}
 	if err != nil {
 		panic(err)
 	}

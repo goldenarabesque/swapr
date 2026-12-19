@@ -172,6 +172,8 @@ type Status struct {
 	Update        *UpdateInfo   `json:"update,omitempty"`
 	StartMenu     bool          `json:"startMenu"`
 	Startup       bool          `json:"startup"`
+	// Games installed on this PC ("valorant", "league"), for "Open after switching".
+	Installed map[string]bool `json:"installed"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -220,6 +222,7 @@ func (s *Switcher) Status() Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup}
+	st.Installed = map[string]bool{"valorant": gameInstalled(s.programData, "valorant"), "league": gameInstalled(s.programData, "league_of_legends")}
 	idx := -1
 	if has && ident.PUUID != "" {
 		// The client is open and signed in: it is authoritative.

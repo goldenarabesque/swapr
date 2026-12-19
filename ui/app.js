@@ -14,6 +14,7 @@ const TEXTS = {
     launchClient: "Client", launchClientTitle: "Ouvrir le Riot Client",
     launchValorantTitle: "Ouvrir VALORANT",
     launchLeagueTitle: "Ouvrir League of Legends",
+    notInstalled: "%s n’est pas installé : Swapr ouvrira seulement le Riot Client.",
     launchNothing: "Rien", launchNothingTitle: "Ne rien ouvrir",
     busyHint: "Ne ferme pas la fenêtre",
     preparing: "Préparation…",
@@ -130,6 +131,7 @@ const TEXTS = {
     launchClient: "Client", launchClientTitle: "Open the Riot Client",
     launchValorantTitle: "Open VALORANT",
     launchLeagueTitle: "Open League of Legends",
+    notInstalled: "%s isn’t installed: Swapr will only open the Riot Client.",
     launchNothing: "None", launchNothingTitle: "Open nothing",
     busyHint: "Don't close the window",
     preparing: "Preparing…",
@@ -924,10 +926,20 @@ function settingsAsked() {
 
 // ---------- Choice of what opens ----------
 
+const GAMES = { 1: ["valorant", "VALORANT"], 2: ["league", "LoL"] };
+const launchNote = h("p.launch-note", { role: "status" });
+$("#launch").after(launchNote);
 function renderLaunch() {
+  const inst = state.installed || {};
   for (const b of document.querySelectorAll("#launch button")) {
-    b.setAttribute("aria-checked", String(Number(b.dataset.v) === state.launch));
+    const v = Number(b.dataset.v);
+    b.setAttribute("aria-checked", String(v === state.launch));
+    b.classList.toggle("missing", !!GAMES[v] && inst[GAMES[v][0]] === false);
   }
+  const g = GAMES[state.launch];
+  const missing = g && inst[g[0]] === false;
+  launchNote.textContent = missing ? t("notInstalled", g[1]) : "";
+  launchNote.hidden = !missing;
   placeThumb(true);
 }
 

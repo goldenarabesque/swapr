@@ -253,6 +253,9 @@ main { overflow-y: auto; padding: 4px 20px 18px; scrollbar-width: thin; scrollba
 /* ---------- Barre du bas ---------- */
 .dock { padding: 6px 20px 16px; }
 .dock-label { display: block; margin: 0 0 8px; text-align: center; font-size: 11.5px; color: var(--dim); }
+.launch-note { margin: 8px 6px 0; text-align: center; font-size: 11.5px; line-height: 1.4; color: #ffb35c; }
+.launch-note[hidden] { display: none; }
+.segmented button.missing svg, .segmented button.missing span { opacity: .55; }
 /* "What opens after switching": a floating pill; a glossy thumb slides to the choice. */
 .segmented {
   position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 4px;
