@@ -163,7 +163,7 @@ func versionInfo(v [4]uint16) []byte {
 		{"FileDescription", "Swapr - Account Switcher"},
 		{"FileVersion", dotted},
 		{"InternalName", "Swapr"},
-		{"LegalCopyright", "Copyright (c) 2026 Swapr contributors. MIT License."},
+		{"LegalCopyright", "Copyright (c) 2026 majhul. MIT License."},
 		{"OriginalFilename", "Swapr.exe"},
 		{"ProductName", "Swapr"},
 		{"ProductVersion", dotted},
