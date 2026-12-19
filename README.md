@@ -2,7 +2,7 @@
 
 **One click, another account.** Swapr is a free, open source **VALORANT account switcher** for Windows. It works for every game of the Riot Client: League of Legends, TFT and Legends of Runeterra too. Fast, private, and no password stored.
 
-**[Download](../../releases/latest)** · **[Website](https://swapr.majhul.xyz/)** · **[AlternativeTo](https://alternativeto.net/software/swapr/)**
+**[Download](../../releases/latest)** · **[Website](https://swapr.majhul.xyz/)** · **[AlternativeTo](https://alternativeto.net/software/swapr/)** · **[Report a bug](../../issues/new?template=bug_report.yml)**
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/downloads/goldenarabesque/swapr/total?style=flat-square&label=downloads&labelColor=18181b&color=3f3f46" alt="Total downloads"></a>

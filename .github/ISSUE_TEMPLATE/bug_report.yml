@@ -1,0 +1,72 @@
+name: Report a bug
+description: Something in Swapr doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. You can write in English or French.
+
+        **Never share your password**, and never attach files from `%AppData%\Swapr` or from the Riot Client's `Data` folder: they hold your sign-in sessions. Screenshots are fine; hide your Riot IDs if you prefer.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and any message Swapr or the Riot Client showed.
+      placeholder: I clicked an account, the Riot Client opened, but it asked for my password.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, step by step, so it can be tried again.
+      placeholder: |
+        1. Open Swapr
+        2. Click "…"
+        3. …
+    validations:
+      required: false
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Swapr version
+      description: "Right-click Swapr.exe, then Properties, Details tab: Product version."
+      placeholder: "1.2.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: What were you opening after the switch?
+      options:
+        - Riot Client only
+        - VALORANT
+        - League of Legends
+        - Nothing
+        - Not related to switching
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag and drop images here if they help.
+    validations:
+      required: false
