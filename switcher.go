@@ -82,11 +82,14 @@ type Switcher struct {
 	settingsTried map[string]time.Time // last background attempt per account
 
 	// Pressing Play for you after a switch (play.go).
-	playGen     atomic.Int64  // the latest launch; older ones stop
-	playPoll    time.Duration // 0: defaults
-	playSpacing time.Duration
-	playTimeout time.Duration
-	spawn       func(func()) // runs it in the background (tests run it by hand)
+	playGen       atomic.Int64  // the latest launch; older ones stop
+	playPoll      time.Duration // 0: defaults
+	playSpacing   time.Duration
+	playTimeout   time.Duration
+	playFirstWait time.Duration // after sign-in, before the first try
+	spawn         func(func())  // runs it in the background (tests run it by hand)
+	programData   string        // %ProgramData%, where the Riot Client notes installed games
+	notInstalled  string        // the game asked for wasn't installed (for the result)
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -94,7 +97,7 @@ func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, err
 	if err != nil {
 		return nil, err
 	}
-	return &Switcher{riotDir: riotDir, store: st, sys: sys}, nil
+	return &Switcher{riotDir: riotDir, store: st, sys: sys, programData: os.Getenv("ProgramData")}, nil
 }
 
 // GamesRunningError: a game is open and closing it was not accepted.
@@ -587,10 +590,15 @@ func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 // SwitchTo switches to a saved account.
 func (s *Switcher) SwitchTo(id string, launch int, closeGames bool) (Result, error) {
 	res, settings, err := s.switchSession(id, launch, closeGames)
-	if err != nil || !settings {
-		return res, err
+	if err == nil && settings {
+		res, err = s.launchWithSettings(id, launch, res)
 	}
-	return s.launchWithSettings(id, launch, res)
+	s.mu.Lock()
+	if note := s.takeInstallNote(); note != "" && err == nil {
+		res.Message += " " + note
+	}
+	s.mu.Unlock()
+	return res, err
 }
 
 // switchSession puts the target's session in place and launches what was

@@ -18,23 +18,24 @@ import (
 // ---------- Fake Windows to test the logic on Linux ----------
 
 type fakeSystem struct {
-	procs    map[string]bool
-	ident    riotIdentity
-	hasIdent bool
-	launched [][]string
-	closed   int
-	quits    int
-	profiles map[string]valProfile
-	opened   []string
-	prefs    map[string][]byte // PUUID → VALORANT settings
-	prefsErr error             // returned by GetSettings
-	puts     int
-	onLaunch func(args []string)
-	played   []string     // PressPlay calls
-	idCalls  int          // Identity calls
-	idAfter  int          // Identity says "signed out" for the first idAfter calls
-	onPlay   func(string) // e.g. the game starts
-	playErr  error
+	procs     map[string]bool
+	ident     riotIdentity
+	hasIdent  bool
+	launched  [][]string
+	closed    int
+	quits     int
+	profiles  map[string]valProfile
+	opened    []string
+	prefs     map[string][]byte // PUUID → VALORANT settings
+	prefsErr  error             // returned by GetSettings
+	puts      int
+	onLaunch  func(args []string)
+	played    []string     // PressPlay calls
+	idCalls   int          // Identity calls
+	idAfter   int          // Identity says "signed out" for the first idAfter calls
+	onPlay    func(string) // e.g. the game starts
+	playErr   error
+	playTries int // PressPlay calls, refused ones included
 }
 
 func (f *fakeSystem) Processes() ([]string, error) {
@@ -107,6 +108,7 @@ func (f *fakeSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 }
 func (f *fakeSystem) OpenURL(u string) error { f.opened = append(f.opened, u); return nil }
 func (f *fakeSystem) PressPlay(_, product string) error {
+	f.playTries++
 	if f.playErr != nil {
 		return f.playErr
 	}
@@ -175,7 +177,22 @@ func newEnv(t *testing.T) *env {
 	// "Press Play" runs by hand in tests (runPlay), never in the background.
 	sw.spawn = func(f func()) { e.plays = append(e.plays, f) }
 	sw.playPoll, sw.playSpacing, sw.playTimeout = time.Millisecond, time.Millisecond, 200*time.Millisecond
+	sw.playFirstWait = time.Millisecond
+	sw.programData = filepath.Join(root, "ProgramData") // no game installed until install()
 	return e
+}
+
+// install simulates a game installed by the Riot Client.
+func (e *env) install(product string) {
+	e.t.Helper()
+	exe := map[string]string{"valorant": "VALORANT.exe", "league_of_legends": "LeagueClient.exe"}[product]
+	dir := filepath.Join(filepath.Dir(e.sw.programData), "Games", product)
+	must(e.t, os.MkdirAll(dir, 0o755))
+	must(e.t, os.WriteFile(filepath.Join(dir, exe), []byte("exe"), 0o644))
+	meta := filepath.Join(e.sw.programData, "Riot Games", "Metadata", product+".live")
+	must(e.t, os.MkdirAll(meta, 0o755))
+	must(e.t, os.WriteFile(filepath.Join(meta, product+".live.product_settings.yaml"),
+		[]byte("auto_patching_enabled_by_player: false\ndependencies:\n    vanguard: true\npatching_policy: \"manual\"\nproduct_install_full_path: \""+filepath.ToSlash(dir)+"\"\nproduct_install_root: \"x\"\n"), 0o644))
 }
 
 // runPlay runs the "press Play" waits that were started, in order.
@@ -730,6 +747,8 @@ func TestJouerApresLeChangement(t *testing.T) {
 	_, err = e.sw.SaveCurrent("", false)
 	must(t, err)
 	e.plays = nil
+	e.install("valorant")
+	e.install("league_of_legends")
 
 	// Switch to A with VALORANT: Play is pressed once A is signed in
 	// (here after a few checks), and only once: the game then runs.
@@ -782,6 +801,7 @@ func TestJouerApresLeChangement(t *testing.T) {
 // wait stops when you close the Riot Client.
 func TestJouerAttendLaConnexion(t *testing.T) {
 	e := newEnv(t)
+	e.install("valorant")
 	e.sys.procs["riotclientservices.exe"] = true
 	e.sys.hasIdent = false
 	must(t, e.sw.launch(launchValorant))
@@ -792,8 +812,46 @@ func TestJouerAttendLaConnexion(t *testing.T) {
 	e.sys.playErr = errors.New("pas prêt")
 	e.sys.hasIdent = true
 	must(t, e.sw.launch(launchValorant))
-	e.runPlay() // the client refuses every time: the wait ends at its limit
-	if len(e.sys.played) != 0 {
-		t.Fatal("un refus du client ne compte pas comme un appui")
+	e.runPlay() // the client refuses every time
+	if len(e.sys.played) != 0 || e.sys.playTries != 3 {
+		t.Fatalf("refus du client : 3 essais au plus, pas un toutes les 4 s (%d)", e.sys.playTries)
+	}
+}
+
+// A game that isn't installed: pressing Play would make the Riot Client
+// download it, so Swapr doesn't, and says so.
+func TestJouerSeulementSiLeJeuEstInstalle(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Alpha#EUW")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	a := e.accountByName("Alpha#EUW")
+	_, err = e.sw.AddNew(false)
+	must(t, err)
+	e.loginPSL("bbbb-2222-bbbb", "B1", "Bravo#EUW")
+	_, err = e.sw.SaveCurrent("", false)
+	must(t, err)
+	e.install("valorant") // VALORANT yes, League no
+	e.plays = nil
+	e.sys.onLaunch = func([]string) { e.sys.ident = riotIdentity{PUUID: "aaaa-1111-aaaa"}; e.sys.hasIdent = true }
+
+	res, err := e.sw.SwitchTo(a.ID, launchLeague, false)
+	must(t, err)
+	e.runPlay()
+	if len(e.sys.played) != 0 || !strings.Contains(res.Message, "League of Legends n'est pas installé") {
+		t.Fatalf("LoL absent : aucun appui et un mot, eu %v / %q", e.sys.played, res.Message)
+	}
+	// The metadata alone (left behind by an uninstall) isn't enough.
+	e.install("league_of_legends")
+	must(t, os.Remove(filepath.Join(filepath.Dir(e.sw.programData), "Games", "league_of_legends", "LeagueClient.exe")))
+	if gameInstalled(e.sw.programData, "league_of_legends") || !gameInstalled(e.sw.programData, "valorant") || gameInstalled("", "valorant") {
+		t.Fatal("détection de l'installation")
+	}
+	e.sys.onPlay = func(string) { e.sys.procs["valorant-win64-shipping.exe"] = true }
+	res, err = e.sw.SwitchTo(a.ID, launchValorant, false)
+	must(t, err)
+	e.runPlay()
+	if strings.Join(e.sys.played, ",") != "valorant" || strings.Contains(res.Message, "installé") {
+		t.Fatalf("VALORANT installé : un appui, eu %v / %q", e.sys.played, res.Message)
 	}
 }
