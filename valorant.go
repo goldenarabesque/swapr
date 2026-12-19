@@ -157,3 +157,31 @@ func trackerURL(riotID string) (string, bool) {
 	}
 	return "https://tracker.gg/valorant/profile/riot/" + url.PathEscape(name) + "%23" + url.PathEscape(tag) + "/overview", true
 }
+
+// lolRegions: League of Legends servers, as op.gg names them.
+var lolRegions = []string{"euw", "eune", "tr", "na", "kr", "br", "lan", "las", "oce", "jp", "ru", "me", "sea", "tw", "vn"}
+
+func validLolRegion(r string) bool {
+	for _, v := range lolRegions {
+		if v == r {
+			return true
+		}
+	}
+	return false
+}
+
+// opggURL: the account's League of Legends profile on op.gg.
+func opggURL(riotID, region string) (string, bool) {
+	i := strings.LastIndex(riotID, "#")
+	if i <= 0 || i == len(riotID)-1 {
+		return "", false
+	}
+	name, tag := strings.TrimSpace(riotID[:i]), strings.TrimSpace(riotID[i+1:])
+	if name == "" || tag == "" {
+		return "", false
+	}
+	if !validLolRegion(region) {
+		region = "euw"
+	}
+	return "https://op.gg/summoners/" + region + "/" + url.PathEscape(name) + "-" + url.PathEscape(tag), true
+}

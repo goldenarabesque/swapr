@@ -29,7 +29,7 @@
 - **Switch from the taskbar too**: pin Swapr to the taskbar and right-click its icon for the same list.
 - **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in **Settings** (the gear button, also in the icon's menu). Swapr opens its window and puts its icon next to the clock as soon as you sign in.
 - **Copy your VALORANT settings to your other accounts**: crosshairs, keybinds, sensitivity and everything else. Open the **⋯** menu of the account signed in, pick **Copy VALORANT settings**, choose the accounts, and each one gets them the next time you switch to it. Each account's own settings are saved first, and **Put back previous settings** undoes it. This uses Riot's settings service with your own session, unofficially (see the FAQ).
-- **tracker.gg in one click**: open any account's tracker.gg profile in your browser.
+- **Stats in one click**: open any account's tracker.gg profile (VALORANT) or op.gg profile (League of Legends, on the server you pick) in your browser. The Stats button follows the game picked in "Open after switching".
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
 - **Optional update alerts**: turn on **Check at startup** in **Settings** to see a banner when a new version is out. Nothing is installed automatically.
 - **No installer, no account, no telemetry**: one .exe, open source.
@@ -79,7 +79,7 @@ You don't have to trust us: the code is short and readable, and every release is
 | `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), to ask the Riot Client to close cleanly, and, when you pick VALORANT or League after a switch, to press its Play button for you once the account is signed in, only if the game is installed and at most three times (the Riot Client no longer starts the game on its own). Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
 | `player-preferences-euc1.pp.sgp.pvp.net`, or `playerpreferences.riotgames.com` if the first doesn't answer (Riot's settings service) | Only when you use **Copy VALORANT settings** or **Put back previous settings**: reads or writes the signed-in account's VALORANT settings, with that account's own session, like the game does. Swapr first checks the session belongs to the right account. The session is kept in memory for that request only, never saved or logged. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
-| `tracker.gg` | Opened in your browser, only when you click **tracker.gg stats**. |
+| `tracker.gg`, `op.gg` | Opened in your browser, only when you click **Stats**. |
 | `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Settings: reads the version number of the latest Swapr release. Nothing about you or your accounts is sent. |
 
 No telemetry, no analytics. Update checks are off unless you turn them on.
@@ -113,7 +113,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `switcher.go` | Save, add, switch, safety checks |
 | `riot.go` | Riot Client session files: read, pack, verify, restore |
 | `store.go` | Accounts, encrypted sessions, backups |
-| `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg links |
+| `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg and op.gg links |
 | `valsettings.go` | Copy VALORANT settings between accounts (applied at the next switch, after saving the target's own settings) |
 | `play.go` | Presses the Riot Client's Play button after a switch, once the account is signed in, if the game is installed |
 | `prefsapi.go` | Reads and writes an account's VALORANT settings on Riot's settings service, with the session the Riot Client gives |

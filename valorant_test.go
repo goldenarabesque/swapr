@@ -180,3 +180,19 @@ func TestRepriseAncienneVersion(t *testing.T) {
 		t.Fatal("after restore, only the new ID file must exist")
 	}
 }
+
+func TestLienOpGG(t *testing.T) {
+	for _, c := range [][3]string{
+		{"Bonk#king", "", "https://op.gg/summoners/euw/Bonk-king"},
+		{"Ice In My Veins#eXe", "tr", "https://op.gg/summoners/tr/Ice%20In%20My%20Veins-eXe"},
+		{"aimscientist#9×9", "eune", "https://op.gg/summoners/eune/aimscientist-9%C3%979"},
+		{"Bonk#king", "zz", "https://op.gg/summoners/euw/Bonk-king"},
+	} {
+		if got, ok := opggURL(c[0], c[1]); !ok || got != c[2] {
+			t.Errorf("opggURL(%q, %q) = %q, attendu %q", c[0], c[1], got, c[2])
+		}
+	}
+	if _, ok := opggURL("sans-tag", "euw"); ok {
+		t.Error("un Riot ID sans # doit être refusé")
+	}
+}

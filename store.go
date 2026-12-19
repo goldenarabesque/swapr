@@ -31,6 +31,9 @@ type Account struct {
 
 	// VALORANT settings change waiting for this account (valsettings.go).
 	SettingsJob *SettingsJob `json:"settingsJob,omitempty"`
+
+	// League of Legends server, for the op.gg link ("" = EUW).
+	LolRegion string `json:"lolRegion,omitempty"`
 }
 
 type storeData struct {

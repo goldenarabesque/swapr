@@ -69,9 +69,15 @@ const TEXTS = {
     saveConnected: "Enregistrer le compte connecté",
     rename: "Renommer",
     del: "Supprimer",
-    tracker: "Stats tracker.gg",
+    tracker: "Stats VALORANT (tracker.gg)",
+    trackerLol: "Stats LoL (op.gg)",
     stats: "Stats",
-    statsOf: "Voir les stats de %s sur tracker.gg",
+    statsOf: "Voir les stats VALORANT de %s sur tracker.gg",
+    statsLolOf: "Voir les stats LoL de %s sur op.gg",
+    lolRegion: "Serveur LoL : %s…",
+    lolRegionTitle: "Serveur League of Legends",
+    lolRegionBody: "Le serveur de ce compte sur LoL, pour ouvrir les bonnes stats sur op.gg.",
+    lolRegionSaved: "Serveur LoL : %s",
     failTitle: "Ça n'a pas marché",
     cancel: "Annuler",
     ok: "OK",
@@ -186,9 +192,15 @@ const TEXTS = {
     saveConnected: "Save the signed-in account",
     rename: "Rename",
     del: "Delete",
-    tracker: "tracker.gg stats",
+    tracker: "VALORANT stats (tracker.gg)",
+    trackerLol: "LoL stats (op.gg)",
     stats: "Stats",
-    statsOf: "See %s's stats on tracker.gg",
+    statsOf: "See %s's VALORANT stats on tracker.gg",
+    statsLolOf: "See %s's LoL stats on op.gg",
+    lolRegion: "LoL server: %s…",
+    lolRegionTitle: "League of Legends server",
+    lolRegionBody: "This account's LoL server, to open the right stats on op.gg.",
+    lolRegionSaved: "LoL server: %s",
     failTitle: "That didn't work",
     cancel: "Cancel",
     ok: "OK",
@@ -454,7 +466,7 @@ function renderHero() {
       h("div.hero-foot", {},
         h("span.hero-note", {}, t("savedAgo"), h("b", { text: ago(acc.savedAt) })),
         h("div.hero-actions", {},
-          acc.tracker ? h("button.btn.small.stats-btn", { onclick: () => openTracker(acc), title: t("statsOf", acc.riotId || acc.name) }, icon("stats"), t("stats")) : null,
+          acc.tracker ? h("button.btn.small.stats-btn", { onclick: () => openTracker(acc, statsGame()), title: statsTitle(acc) }, icon("stats"), t("stats")) : null,
           h("button.btn.small", { onclick: saveCurrent, title: t("updateTitle") }, icon("refresh"), t("update")))));
   } else if (s.state === "unsaved") {
     const label = s.riotId || t("unrecognized");
@@ -506,7 +518,7 @@ function renderAccounts() {
         current
           ? h("span.tag.ok", {}, t("current"))
           : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
-        a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a), title: t("statsOf", a.riotId || a.name), "aria-label": t("statsOf", a.riotId || a.name) }, icon("stats")) : null,
+        a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a, statsGame()), title: statsTitle(a), "aria-label": statsTitle(a) }, icon("stats")) : null,
         h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
   });
   list.append(h("li", {}, h("button.add-card", { onclick: addAccount }, icon("plus"), t("addAccount"))));
@@ -549,7 +561,9 @@ function openMenu(anchor, acc) {
   closeMenu();
   if (same) return;
   const el = h("div.menu", { role: "menu" },
-    acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); openTracker(acc); } }, icon("stats"), t("tracker")) : null,
+    acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); openTracker(acc, "valorant"); } }, icon("stats"), t("tracker")) : null,
+    acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); openTracker(acc, "lol"); } }, icon("stats"), t("trackerLol")) : null,
+    acc.tracker ? h("button", { role: "menuitem", onclick: () => { closeMenu(); chooseLolRegion(acc); } }, icon("pencil"), t("lolRegion", (acc.lolRegion || "euw").toUpperCase())) : null,
     acc.id === state.currentId ? h("button", { role: "menuitem", onclick: () => { closeMenu(); copySettings(acc); } }, icon("copy"), t("copySettings") + "…") : null,
     acc.settingsBackup ? h("button", { role: "menuitem", onclick: () => { closeMenu(); restoreSettings(acc); } }, icon("undo"), t("restoreSettings")) : null,
     acc.settingsPending ? h("button", { role: "menuitem", onclick: () => { closeMenu(); cancelSettings(acc); } }, icon("x"), t("cancelSettings")) : null,
@@ -767,12 +781,33 @@ async function cancelSettings(acc) {
   await load();
 }
 
-async function openTracker(acc) {
+// Stats follow the game picked in "Open after switching": op.gg with LoL,
+// tracker.gg otherwise. Both are also in each account's ⋯ menu.
+const statsGame = () => (state && state.launch === 2 ? "lol" : "valorant");
+const statsTitle = (acc) => t(statsGame() === "lol" ? "statsLolOf" : "statsOf", acc.riotId || acc.name);
+
+async function openTracker(acc, game) {
   try {
-    await api("/api/open-tracker", { id: acc.id });
+    await api("/api/open-tracker", { id: acc.id, game });
   } catch (e) {
     await failDialog(e.message);
   }
+}
+
+const LOL_REGIONS = ["euw", "eune", "tr", "na", "kr", "br", "lan", "las", "oce", "jp", "ru", "me", "sea", "tw", "vn"];
+async function chooseLolRegion(acc) {
+  const cur = acc.lolRegion || "euw";
+  const select = h("select.region-select", { "aria-label": t("lolRegionTitle") },
+    ...LOL_REGIONS.map((r) => h("option", { value: r, text: r.toUpperCase(), selected: r === cur })));
+  const ok = await dialog({ ic: "stats", title: t("lolRegionTitle"), body: t("lolRegionBody"), node: h("div.field", {}, select), confirm: t("ok") });
+  if (!ok || select.value === cur) return;
+  try {
+    await api("/api/lol-region", { id: acc.id, region: select.value });
+    toast(t("lolRegionSaved", select.value.toUpperCase()));
+  } catch (e) {
+    await failDialog(e.message);
+  }
+  await load();
 }
 
 async function openClient() {
@@ -989,6 +1024,7 @@ for (const b of document.querySelectorAll("#launch button")) {
     const prev = state.launch;
     state.launch = v;
     renderLaunch();
+    renderHero();
     renderAccounts();
     try {
       await api("/api/settings", { launch: v });

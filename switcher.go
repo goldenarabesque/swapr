@@ -322,22 +322,45 @@ func (s *Switcher) CardImage(cardID, kind string) (string, bool) {
 }
 
 // OpenTracker opens the account's tracker.gg profile in the browser.
-func (s *Switcher) OpenTracker(id string) error {
+func (s *Switcher) OpenTracker(id, game string) error {
 	s.mu.Lock()
 	i := s.store.indexByID(id)
-	var riotID string
+	var riotID, region string
 	if i >= 0 {
 		riotID = riotIDOf(s.store.data.Accounts[i])
+		region = s.store.data.Accounts[i].LolRegion
 	}
 	s.mu.Unlock()
 	if i < 0 {
 		return errors.New(L("compte introuvable", "account not found"))
 	}
 	u, ok := trackerURL(riotID)
+	if game == "lol" {
+		u, ok = opggURL(riotID, region)
+	}
 	if !ok {
 		return errors.New(L("Riot ID inconnu pour ce compte : enregistre-le pendant qu'il est connecté.", "Unknown Riot ID for this account: save it while it is signed in."))
 	}
 	return s.sys.OpenURL(u)
+}
+
+// SetLolRegion sets the League of Legends server of an account (op.gg link).
+func (s *Switcher) SetLolRegion(id, region string) error {
+	region = strings.ToLower(strings.TrimSpace(region))
+	if !validLolRegion(region) {
+		return errors.New(L("serveur inconnu", "unknown server"))
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.store.indexByID(id)
+	if i < 0 {
+		return errors.New(L("compte introuvable", "account not found"))
+	}
+	if region == "euw" {
+		region = "" // the default
+	}
+	s.store.data.Accounts[i].LolRegion = region
+	return s.store.save()
 }
 
 // OpenClient opens (or brings to the front) the Riot Client.

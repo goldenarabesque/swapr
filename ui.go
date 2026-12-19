@@ -86,6 +86,9 @@ func (u *UI) Handler() http.Handler {
 	mux.HandleFunc("/api/rename", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.Rename(req.ID, req.Name)
 	})))
+	mux.HandleFunc("/api/lol-region", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.SetLolRegion(req.ID, req.Region)
+	})))
 	mux.HandleFunc("/api/delete", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.Delete(req.ID)
 	})))
@@ -179,7 +182,7 @@ func (u *UI) Handler() http.Handler {
 			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("requête invalide", "invalid request")})
 			return
 		}
-		if err := u.sw.OpenTracker(req.ID); err != nil {
+		if err := u.sw.OpenTracker(req.ID, req.Game); err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
 			return
 		}
@@ -284,6 +287,8 @@ type apiRequest struct {
 	UpdateCheck *bool    `json:"updateCheck"`
 	StartMenu   *bool    `json:"startMenu"`
 	Startup     *bool    `json:"startup"`
+	Game        string   `json:"game"`   // "valorant" or "lol" (stats)
+	Region      string   `json:"region"` // League of Legends server
 }
 
 type apiResponse struct {

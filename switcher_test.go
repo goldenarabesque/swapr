@@ -855,3 +855,31 @@ func TestJouerSeulementSiLeJeuEstInstalle(t *testing.T) {
 		t.Fatalf("VALORANT installé : un appui, eu %v / %q", e.sys.played, res.Message)
 	}
 }
+
+// Stats: tracker.gg for VALORANT, op.gg for LoL on the account's server.
+func TestStatsVALORANTEtLoL(t *testing.T) {
+	e := newEnv(t)
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Bonk#king")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	a := e.accountByName("Bonk#king")
+	must(t, e.sw.OpenTracker(a.ID, "valorant"))
+	must(t, e.sw.OpenTracker(a.ID, "lol"))
+	must(t, e.sw.SetLolRegion(a.ID, "TR"))
+	must(t, e.sw.OpenTracker(a.ID, "lol"))
+	want := []string{
+		"https://tracker.gg/valorant/profile/riot/Bonk%23king/overview",
+		"https://op.gg/summoners/euw/Bonk-king",
+		"https://op.gg/summoners/tr/Bonk-king",
+	}
+	if strings.Join(e.sys.opened, " ") != strings.Join(want, " ") {
+		t.Fatalf("liens ouverts : %v", e.sys.opened)
+	}
+	if err := e.sw.SetLolRegion(a.ID, "mars"); err == nil {
+		t.Fatal("un serveur inconnu doit être refusé")
+	}
+	must(t, e.sw.SetLolRegion(a.ID, "euw"))
+	if e.accountByName("Bonk#king").LolRegion != "" {
+		t.Fatal("EUW est la valeur par défaut : rien à garder")
+	}
+}
