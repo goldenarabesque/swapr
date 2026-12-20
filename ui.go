@@ -176,6 +176,13 @@ func (u *UI) Handler() http.Handler {
 	mux.HandleFunc("/api/open-client", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.OpenClient()
 	})))
+	mux.HandleFunc("/api/report-bug", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		if err := u.sw.ReportBug(); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
 	mux.HandleFunc("/api/open-tracker", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
 		var req apiRequest
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {

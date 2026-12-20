@@ -32,6 +32,9 @@ const TEXTS = {
     updatesChecking: "Vérification…",
     updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé automatiquement.",
     windowsTitle: "Windows",
+    bugTitle: "Un problème ?",
+    bugButton: "Signaler un bug",
+    bugNote: "Ouvre un formulaire sur GitHub (compte GitHub nécessaire), avec ta version de Swapr déjà remplie. Tu peux écrire en français. Ne partage jamais ton mot de passe ni les fichiers du dossier de Swapr.",
     startMenuSwitch: "Afficher Swapr dans le menu Démarrer",
     startMenuNote: "Ajoute un raccourci « Swapr » à ton menu Démarrer, pour que la recherche Windows affiche Swapr comme une application. Sans droits administrateur, et le raccourci suit le .exe si tu le déplaces. Le désactiver le supprime.",
     startupSwitch: "Ouvrir Swapr au démarrage de Windows",
@@ -155,6 +158,9 @@ const TEXTS = {
     updatesChecking: "Checking…",
     updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed automatically.",
     windowsTitle: "Windows",
+    bugTitle: "Something wrong?",
+    bugButton: "Report a bug",
+    bugNote: "Opens a form on GitHub (GitHub account needed) with your Swapr version already filled in. You can write in English or French. Never share your password or files from Swapr’s folder.",
     startMenuSwitch: "Show Swapr in the Start menu",
     startMenuNote: "Adds a “Swapr” shortcut to your Start menu, so Windows search lists Swapr as an app. No admin rights needed, and the shortcut follows the .exe if you move it. Turning this off removes it.",
     startupSwitch: "Open Swapr when Windows starts",
@@ -938,13 +944,26 @@ function showHelp() {
   dialog({ ic: "info", title: t("helpTitle"), node, confirm: t("gotIt"), alert: true });
 }
 
-// Settings: Windows (Start menu, open with Windows) and updates. Also opened
+// "Something wrong?": opens the bug report form on GitHub.
+function bugSection() {
+  const btn = h("button.btn.small", { type: "button" }, icon("alert"), t("bugButton"));
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try { await api("/api/report-bug", {}); } catch (e) { toast(e.message, "err"); }
+    btn.disabled = false;
+  });
+  return h("div.updates", {},
+    h("div.updates-head", {}, h("span.updates-title", { text: t("bugTitle") }), btn),
+    h("p.updates-note", { text: t("bugNote") }));
+}
+
+// Settings: Windows (Start menu, open with Windows), updates and bug report. Also opened
 // from "Settings" in the menu of the icon next to the clock.
 let settingsOpen = false;
 async function showSettings() {
   if (settingsOpen) return;
   settingsOpen = true;
-  const node = h("div.settings", {}, windowsSection(), updateSection());
+  const node = h("div.settings", {}, windowsSection(), updateSection(), bugSection());
   await dialog({ ic: "gear", title: t("settingsTitle"), node, confirm: t("close"), alert: true });
   settingsOpen = false;
 }

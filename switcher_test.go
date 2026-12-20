@@ -883,3 +883,23 @@ func TestStatsVALORANTEtLoL(t *testing.T) {
 		t.Fatal("EUW est la valeur par défaut : rien à garder")
 	}
 }
+
+func TestSignalerUnBug(t *testing.T) {
+	base := "https://github.com/goldenarabesque/swapr/issues/new?template=bug_report.yml"
+	cas := map[string]string{
+		"v1.2.5": base + "&version=1.2.5",
+		"1.2.5":  base + "&version=1.2.5",
+		"dev":    base,
+		"":       base,
+	}
+	for v, want := range cas {
+		if got := bugReportURL(v); got != want {
+			t.Errorf("bugReportURL(%q) = %q, attendu %q", v, got, want)
+		}
+	}
+	e := newEnv(t)
+	must(t, e.sw.ReportBug())
+	if len(e.sys.opened) != 1 || !strings.HasPrefix(e.sys.opened[0], base) {
+		t.Fatalf("liens ouverts : %v", e.sys.opened)
+	}
+}

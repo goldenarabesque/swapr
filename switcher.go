@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -319,6 +320,22 @@ func (s *Switcher) ensureCardImages(cardID string) {
 func (s *Switcher) CardImage(cardID, kind string) (string, bool) {
 	p, ok := s.store.cardPath(cardID, kind)
 	return p, ok && fileExists(p)
+}
+
+// bugReportURL is the bug report form on GitHub, with the Swapr version
+// already filled in (a dev build leaves it empty).
+func bugReportURL(v string) string {
+	u := "https://github.com/goldenarabesque/swapr/issues/new?template=bug_report.yml"
+	v = strings.TrimPrefix(v, "v")
+	if v != "" && v != "dev" {
+		u += "&version=" + url.QueryEscape(v)
+	}
+	return u
+}
+
+// ReportBug opens the bug report form in the browser.
+func (s *Switcher) ReportBug() error {
+	return s.sys.OpenURL(bugReportURL(version))
 }
 
 // OpenTracker opens the account's tracker.gg profile in the browser.
