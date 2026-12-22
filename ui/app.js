@@ -415,11 +415,12 @@ function lolRankBadge(tier, div) {
 }
 
 // Which game a card speaks about: League when "Open after switching" is
-// LoL (or the account only has League info), VALORANT otherwise.
+// LoL and the account has League info (or only has League info), VALORANT
+// otherwise, so an account never loses its VALORANT rank for nothing.
 function profileGame(a) {
-  if (state && state.launch === 2) return "lol";
-  const val = !!(a.rank || a.level || a.banner);
   const lol = !!(a.lolTier || a.lolLevel || a.lolAvatar);
+  if (state && state.launch === 2 && lol) return "lol";
+  const val = !!(a.rank || a.level || a.banner);
   return val || !lol ? "val" : "lol";
 }
 function profileBits(a) {

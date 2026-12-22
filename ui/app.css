@@ -464,3 +464,14 @@ body.intro-on > .top, body.intro-on > main, body.intro-on > .dock { opacity: 0; 
 
 .region-select { width: 100%; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); color: inherit; border: 1px solid var(--line); font: inherit; }
 .region-select option { background: #1a1a1f; color: #fff; }
+
+/* ---------- Wide window (maximized) ----------
+   The content stays in a centred column instead of stretching across the
+   screen: accounts go two by two, and the "Open after switching" pill keeps
+   its usual size. */
+@media (min-width: 1000px) {
+  .top, main, .dock { padding-left: max(20px, calc((100% - 1120px) / 2)); padding-right: max(20px, calc((100% - 1120px) / 2)); }
+  .accounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .accounts > li:not(.card) { grid-column: 1 / -1; }
+  .dock .dock-label, .dock .segmented, .dock .launch-note { max-width: 640px; margin-left: auto; margin-right: auto; }
+}
