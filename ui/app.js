@@ -567,7 +567,7 @@ function renderAccounts() {
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
       ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
     },
-      cardArt("div.row-art", a.name, a.banner),
+      cardArt("div.row-art", a.name, a.banner, true),
       h("div.card-info", {}, h("div.card-title", {}, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
       h("div.card-actions", {},
         current
