@@ -10,6 +10,8 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"image"
@@ -31,6 +33,41 @@ var devProfiles = map[string]valProfile{
 	"a1b2c3d4-0000-4000-8000-000000000001": {CardID: "0d0d0d0d-0000-4000-8000-00000000c001", Rank: 19, Level: 142},
 	"a1b2c3d4-0000-4000-8000-000000000002": {CardID: "0d0d0d0d-0000-4000-8000-00000000c002", Rank: 13, Level: 58},
 	"a1b2c3d4-0000-4000-8000-000000000003": {CardID: "0d0d0d0d-0000-4000-8000-00000000c003", Rank: 25, Level: 311},
+}
+
+// Fake League of Legends profiles.
+var devLolProfiles = map[string]lolProfile{
+	"a1b2c3d4-0000-4000-8000-000000000001": {Level: 287, Icon: 9001, Tier: "GOLD", Division: "II"},
+	"a1b2c3d4-0000-4000-8000-000000000002": {Level: 64, Icon: 9002, Tier: "PLATINUM", Division: "IV"},
+	"a1b2c3d4-0000-4000-8000-000000000004": {Level: 198, Icon: 9004, Tier: "EMERALD", Division: "III"},
+}
+
+// devLolIcon draws a fake round "profile icon".
+func devLolIcon(_ string, icon int) ([]byte, error) {
+	const n = 96
+	hues := map[int][2]color.RGBA{
+		9001: {{240, 190, 80, 255}, {120, 40, 20, 255}},
+		9002: {{90, 220, 200, 255}, {20, 50, 90, 255}},
+		9004: {{90, 230, 140, 255}, {10, 60, 50, 255}},
+	}
+	pal, ok := hues[icon]
+	if !ok {
+		pal = hues[9001]
+	}
+	img := image.NewRGBA(image.Rect(0, 0, n, n))
+	for y := 0; y < n; y++ {
+		for x := 0; x < n; x++ {
+			t := math.Hypot(float64(x-n/3), float64(y-n/3)) / n
+			wave := 0.5 + 0.5*math.Sin(float64(x)/7-float64(y)/11)
+			mix := func(a, b uint8) uint8 { return uint8(math.Min(255, (float64(a)*(1-t)+float64(b)*t)*(0.85+0.15*wave))) }
+			img.Set(x, y, color.RGBA{mix(pal[0].R, pal[1].R), mix(pal[0].G, pal[1].G), mix(pal[0].B, pal[1].B), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // devArt draws a fake abstract "player card".
@@ -137,6 +174,24 @@ func (d *devSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 	p, ok := devProfiles[puuid]
 	return p, ok
 }
+func (d *devSystem) LolProfile(string) (lolProfile, bool) {
+	d.mu.Lock()
+	running := d.procs["leagueclientux.exe"]
+	d.mu.Unlock()
+	id, ok := d.Identity(d.riotDir)
+	if !running || !ok {
+		return lolProfile{}, false
+	}
+	p, ok := devLolProfiles[id.PUUID]
+	if !ok {
+		return lolProfile{}, false
+	}
+	p.PUUID = id.PUUID
+	if os.Getenv("DEV_LOLUP") == "1" { // a game was won: the level goes up
+		p.Level++
+	}
+	return p, true
+}
 func (d *devSystem) OpenURL(u string) error { fmt.Println("open:", u); return nil }
 
 // Fake VALORANT settings: each account starts with its own crosshair colour.
@@ -181,6 +236,20 @@ func main() {
 	}
 	version = "v1.0.0"
 	fetchCardImage = devArt
+	fetchLolIcon = devLolIcon
+	// One-click update: a fake v1.0.4 "Swapr.exe", with matching digests.
+	fakeExe := append([]byte("MZ"), bytes.Repeat([]byte{0x90}, 2<<20)...)
+	fakeSum := sha256.Sum256(fakeExe)
+	downloadRelease = func(url string, _ int64) ([]byte, error) {
+		time.Sleep(900 * time.Millisecond)
+		if os.Getenv("DEV_UPDATEFAIL") == "1" {
+			return nil, errors.New("HTTP 404")
+		}
+		if strings.HasSuffix(url, "/SHA256SUMS.txt") {
+			return []byte(hex.EncodeToString(fakeSum[:]) + "  Swapr.exe\n"), nil
+		}
+		return fakeExe, nil
+	}
 	fetchLatestRelease = func() (UpdateInfo, error) {
 		time.Sleep(600 * time.Millisecond)
 		if os.Getenv("DEV_UPDATE") == "1" {
@@ -192,6 +261,8 @@ func main() {
 	// Start menu shortcut: a small text file in the dev folder stands in for the .lnk.
 	startMenuDir = func() (string, error) { return filepath.Join(root, "Start Menu", "Programs"), nil }
 	executablePath = func() (string, error) { return filepath.Join(root, "Apps", "Swapr.exe"), nil }
+	_ = os.MkdirAll(filepath.Join(root, "Apps"), 0o755)
+	_ = os.WriteFile(filepath.Join(root, "Apps", "Swapr.exe"), []byte("MZ dev"), 0o755)
 	tempDir = func() string { return "" }
 	writeShortcut = func(lnk, target string) error { return os.WriteFile(lnk, []byte(target+"\n"), 0o644) }
 	writeJumpList = func(exe, category string, items []jumpItem) error {
@@ -271,6 +342,14 @@ func main() {
 		for i := range sw.store.data.Accounts {
 			a := &sw.store.data.Accounts[i]
 			a.SavedAt = time.Now().Add(-ages[i])
+			if p, ok := devLolProfiles[a.PUUID]; ok && os.Getenv("DEV_NOLOLDATA") != "1" {
+				a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision = p.Level, p.Icon, p.Tier, p.Division
+				if data, err := devLolIcon("", p.Icon); err == nil {
+					if path, ok := sw.store.lolIconPath(p.Icon); ok {
+						_ = os.WriteFile(path, data, 0o644)
+					}
+				}
+			}
 			if p, ok := devProfiles[a.PUUID]; ok {
 				a.CardID, a.Rank, a.Level = p.CardID, p.Rank, p.Level
 				for kind := range cardVariants {
@@ -291,6 +370,10 @@ func main() {
 	if os.Getenv("DEV_GAME") == "1" {
 		sys.procs["valorant-win64-shipping.exe"] = true
 	}
+	if os.Getenv("DEV_LOL") == "1" { // the League client is open
+		sys.procs["leagueclientux.exe"] = true
+		sys.procs["riotclientservices.exe"] = true
+	}
 
 	port := os.Getenv("DEV_PORT")
 	if port == "" {
@@ -305,6 +388,9 @@ func main() {
 		sw.store.data.UpdateCheck = true
 	}
 	u := newUI(sw, "dev", host)
+	u.OnRestart = func() { fmt.Println("restart: the new Swapr.exe would start now") }
+	sw.profileEvery = 5 * time.Second
+	go sw.WatchProfiles()
 	u.OnChange = func() {
 		go func() {
 			if err := sw.SyncJumpList(); err != nil {

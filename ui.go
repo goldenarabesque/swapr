@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +47,9 @@ type UI struct {
 	// OnShow brings the window to the front, or opens one (/api/show, asked
 	// by a second Swapr.exe). Set before serving.
 	OnShow func()
+	// OnRestart starts the updated Swapr.exe and quits this one (after a
+	// one-click update). Set before serving.
+	OnRestart func()
 }
 
 func newUI(sw *Switcher, token, host string) *UI {
@@ -194,6 +198,45 @@ func (u *UI) Handler() http.Handler {
 			return
 		}
 		writeJSON(w, http.StatusOK, apiResponse{OK: true})
+	}))
+	mux.HandleFunc("/api/install-update", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
+		if !u.opMutex.TryLock() {
+			writeJSON(w, http.StatusConflict, apiResponse{Error: L("Une opération est déjà en cours.", "An operation is already running."), Code: "busy"})
+			return
+		}
+		v, err := u.sw.InstallUpdate()
+		u.opMutex.Unlock()
+		if err != nil {
+			code := ""
+			var fe *UpdateFolderError
+			if errors.As(err, &fe) {
+				code = "folder"
+			}
+			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error(), Code: code})
+			return
+		}
+		writeJSON(w, http.StatusOK, apiResponse{OK: true, Message: v})
+		if u.OnRestart != nil {
+			go func() {
+				time.Sleep(600 * time.Millisecond) // let the answer reach the window
+				u.OnRestart()
+			}()
+		}
+	}))
+	mux.HandleFunc("/api/lol-icon/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
+		p, ok := u.sw.LolIconImage(strings.TrimPrefix(r.URL.Path, "/api/lol-icon/"))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		data, err := os.ReadFile(p)
+		if err != nil || !isImage(data) {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", http.DetectContentType(data))
+		w.Header().Set("Cache-Control", "private, max-age=86400")
+		_, _ = w.Write(data)
 	}))
 	mux.HandleFunc("/api/card/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/card/"), "/")

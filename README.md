@@ -24,14 +24,14 @@
 <img src="docs/banners/features.png" alt="Features" width="100%">
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
-- **Player card, rank and level**: while you play VALORANT, Swapr picks up each account's player card, rank and level and shows them on its card.
+- **Cards that stay up to date, VALORANT and LoL**: while VALORANT or the League of Legends client is open, Swapr reads the signed-in account's rank and level (and its player card or League profile icon) every 30 seconds and updates its card, no click needed. Pick **LoL** in "Open after switching" and the cards show League rank, level and icon.
 - **Lives next to the clock**: closing the window keeps Swapr in the notification area. Right-click its icon to see your accounts, each with its player card and the current one in bold, and switch in one click. The same menu has **Open Swapr**, **Settings** and **Quit**, which closes it for good.
 - **Switch from the taskbar too**: pin Swapr to the taskbar and right-click its icon for the same list.
 - **Opens with Windows, if you want**: turn on **Open Swapr when Windows starts** in **Settings** (the gear button, also in the icon's menu). Swapr opens its window and puts its icon next to the clock as soon as you sign in.
 - **Copy your VALORANT settings to your other accounts**: crosshairs, keybinds, sensitivity and everything else. Open the **⋯** menu of the account signed in, pick **Copy VALORANT settings**, choose the accounts, and each one gets them the next time you switch to it. Each account's own settings are saved first, and **Put back previous settings** undoes it. This uses Riot's settings service with your own session, unofficially (see the FAQ).
 - **Stats in one click**: open any account's tracker.gg profile (VALORANT) or op.gg profile (League of Legends, on the server you pick) in your browser. The Stats button follows the game picked in "Open after switching".
 - **Built to be safe**: sessions are encrypted with Windows DPAPI, a backup is made before every switch, and no password is ever stored.
-- **Optional update alerts**: turn on **Check at startup** in **Settings** to see a banner when a new version is out. Nothing is installed automatically.
+- **Updates in one click (optional)**: turn on **Check at startup** in **Settings** to see a banner when a new version is out. **Install** downloads it from GitHub, checks its SHA-256 against `SHA256SUMS.txt` and the digest GitHub shows, puts it in place of `Swapr.exe` and restarts Swapr. Nothing is installed without your click.
 - **No installer, no account, no telemetry**: one .exe, open source.
 - **French and English**: follows your Windows language.
 
@@ -65,9 +65,11 @@ You don't have to trust us: the code is short and readable, and every release is
 **What Swapr reads and writes**
 
 - Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
-- Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names and cached player card images. If you use **Copy VALORANT settings**: the copied settings and each account's settings from before the last copy, in `reglages\`.
+- Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names, and cached player card images and League profile icons. If you use **Copy VALORANT settings**: the copied settings and each account's settings from before the last copy, in `reglages\`.
 - A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Settings**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
 - Its taskbar jump list (the accounts you see when you right-click Swapr pinned to the taskbar), written through the Windows Shell like any app's. It holds account names and Riot IDs only, never a session. Small `.ico` copies of the player cards sit next to the cached images.
+- The League of Legends client's `lockfile`, in the game's folder, only while that client is open: it says on which local port the client answers.
+- Only when you click **Install** on a new version: the new `Swapr.exe` in place of the old one, which stays next to it as `Swapr.exe.old` until Swapr starts again.
 - Only if you turn on **Open Swapr when Windows starts** (off by default): a `Swapr` value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, the per-user list Task Manager shows under **Startup apps**. Turning the option off deletes it.
 - It never reads browsers, Discord, passwords or any other app's data. It never reads or modifies a running game (it only closes one after you confirm), and never touches Vanguard.
 
@@ -78,9 +80,11 @@ You don't have to trust us: the code is short and readable, and every release is
 | `127.0.0.1` (Swapr itself) | The interface talks to the .exe through a local server on a random port, protected by a secret token that changes at every launch. Not reachable from the network. |
 | `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), to ask the Riot Client to close cleanly, and, when you pick VALORANT or League after a switch, to press its Play button for you once the account is signed in, only if the game is installed and at most three times (the Riot Client no longer starts the game on its own). Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
 | `player-preferences-euc1.pp.sgp.pvp.net`, or `playerpreferences.riotgames.com` if the first doesn't answer (Riot's settings service) | Only when you use **Copy VALORANT settings** or **Put back previous settings**: reads or writes the signed-in account's VALORANT settings, with that account's own session, like the game does. Swapr first checks the session belongs to the right account. The session is kept in memory for that request only, never saved or logged. |
+| `127.0.0.1` (League of Legends client local API) | Only while the League client is open: reads the signed-in account's level, profile icon and rank, and the icon image, to show them on its card. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
 | `tracker.gg`, `op.gg` | Opened in your browser, only when you click **Stats**. |
-| `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Settings: reads the version number of the latest Swapr release. Nothing about you or your accounts is sent. |
+| `api.github.com` | Only if you turn on **Check at startup** (off by default) or click **Check now** in Settings: reads the version number of the latest Swapr release and the SHA-256 GitHub shows for its `Swapr.exe`. Nothing about you or your accounts is sent. |
+| `github.com`, then GitHub's download servers (`*.githubusercontent.com`) | Only when you click **Install** on a new version: downloads that release's `Swapr.exe` and `SHA256SUMS.txt`. Swapr follows no other address. |
 
 No telemetry, no analytics. Update checks are off unless you turn them on.
 
@@ -104,7 +108,7 @@ go test ./...
 go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
 ```
 
-To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_UPDATE=1`).
+To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_LOL=1`, `DEV_UPDATE=1`).
 
 | Path | Role |
 | --- | --- |
@@ -114,10 +118,12 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `riot.go` | Riot Client session files: read, pack, verify, restore |
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg and op.gg links |
+| `lolclient.go` | League of Legends client local API: level, profile icon, rank |
+| `profiles.go` | Keeps the cards up to date while VALORANT or the League client is open |
 | `valsettings.go` | Copy VALORANT settings between accounts (applied at the next switch, after saving the target's own settings) |
 | `play.go` | Presses the Riot Client's Play button after a switch, once the account is signed in, if the game is installed |
 | `prefsapi.go` | Reads and writes an account's VALORANT settings on Riot's settings service, with the session the Riot Client gives |
-| `update.go` | Optional update check (latest release on GitHub) |
+| `update.go`, `selfupdate.go` | Optional update check (latest release on GitHub) and one-click install (download, SHA-256 checks, replace, restart) |
 | `shortcut.go`, `shortcut_windows.go` | Start menu shortcut (Windows Shell IShellLink, no script) |
 | `tray.go`, `tray_windows.go` | Icon next to the clock and its menu (Shell_NotifyIcon, plain Win32) |
 | `jumplist.go`, `jumplist_windows.go`, `jumpswitch.go`, `icon.go` | Taskbar jump list (ICustomDestinationList), `--switch` handed to the running Swapr through its local API, player-card icons |

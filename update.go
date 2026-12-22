@@ -5,8 +5,8 @@ package main
 // Off by default. When the user turns on "Check for updates at startup", or
 // clicks "Check now", Swapr sends one anonymous HTTPS request to the GitHub
 // API to read the version number of the latest published release. Nothing
-// about the user or their accounts is sent, and nothing is downloaded or
-// installed: the user decides whether to open the release page.
+// about the user or their accounts is sent. Nothing is downloaded or
+// installed unless the user clicks "Install" (selfupdate.go).
 
 import (
 	"encoding/json"
@@ -28,6 +28,9 @@ const (
 type UpdateInfo struct {
 	Version string `json:"version"` // e.g. "v1.0.4"
 	URL     string `json:"url"`     // release page on github.com
+	// SHA-256 that GitHub shows for the release's Swapr.exe ("" if none),
+	// checked by the one-click update on top of SHA256SUMS.txt.
+	exeDigest string
 }
 
 // fetchLatestRelease reads the latest release from GitHub (replaceable in tests).
@@ -50,11 +53,24 @@ var fetchLatestRelease = func() (UpdateInfo, error) {
 	var r struct {
 		TagName string `json:"tag_name"`
 		HTMLURL string `json:"html_url"`
+		Assets  []struct {
+			Name   string `json:"name"`
+			Digest string `json:"digest"`
+		} `json:"assets"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&r); err != nil {
 		return UpdateInfo{}, err
 	}
-	return checkRelease(r.TagName, r.HTMLURL)
+	info, err := checkRelease(r.TagName, r.HTMLURL)
+	if err != nil {
+		return info, err
+	}
+	for _, a := range r.Assets {
+		if a.Name == "Swapr.exe" {
+			info.exeDigest = strings.ToLower(strings.TrimPrefix(a.Digest, "sha256:"))
+		}
+	}
+	return info, nil
 }
 
 // checkRelease validates what GitHub returned: a plain version tag and a
@@ -156,7 +172,8 @@ func (s *Switcher) StartupUpdateCheck() {
 	go func() { _, _, _ = s.CheckForUpdate() }()
 }
 
-// OpenUpdate opens the page of the newer release in the browser.
+// OpenUpdate opens the page of the newer release in the browser (when the
+// one-click update can't replace the .exe, or to read what's new).
 func (s *Switcher) OpenUpdate() error {
 	s.mu.Lock()
 	var url string

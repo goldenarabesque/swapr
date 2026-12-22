@@ -34,6 +34,12 @@ type Account struct {
 
 	// League of Legends server, for the op.gg link ("" = EUW).
 	LolRegion string `json:"lolRegion,omitempty"`
+
+	// League of Legends profile, updated while its client is open (lolclient.go).
+	LolLevel    int    `json:"lolLevel,omitempty"`
+	LolIcon     int    `json:"lolIcon,omitempty"`
+	LolTier     string `json:"lolTier,omitempty"`
+	LolDivision string `json:"lolDivision,omitempty"`
 }
 
 type storeData struct {
@@ -48,6 +54,8 @@ type storeData struct {
 	StartMenuTarget string `json:"startMenuTarget,omitempty"`
 	// The "Swapr is still near the clock" notice was shown (once).
 	TrayHintShown bool `json:"trayHintShown,omitempty"`
+	// The version that last ran, to say "Swapr was updated" once.
+	LastVersion string `json:"lastVersion,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.
@@ -97,6 +105,14 @@ func (s *Store) dataPath() string    { return filepath.Join(s.dir, "comptes.json
 func (s *Store) sessionsDir() string { return filepath.Join(s.dir, "sessions") }
 func (s *Store) backupsDir() string  { return filepath.Join(s.dir, "sauvegardes") }
 func (s *Store) cardsDir() string    { return filepath.Join(s.dir, "cartes") }
+
+// lolIconPath: a League of Legends profile icon, kept to show it when the client is closed.
+func (s *Store) lolIconPath(icon int) (string, bool) {
+	if icon <= 0 {
+		return "", false
+	}
+	return filepath.Join(s.cardsDir(), fmt.Sprintf("lol-%d.img", icon)), true
+}
 
 func (s *Store) cardPath(cardID, kind string) (string, bool) {
 	if _, ok := cardVariants[kind]; !ok || !cardIDPattern.MatchString(cardID) {

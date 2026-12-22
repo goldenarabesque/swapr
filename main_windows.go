@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -30,6 +31,8 @@ import (
 // Command line (written by Swapr itself):
 //   --switch <id>  switch to that account without opening the window (taskbar jump list)
 //   --startup      opened by Windows at sign-in ("Open Swapr when Windows starts")
+//   --updated <pid> started by the previous version after a one-click update:
+//                  wait for it to quit first
 
 // The icon next to the clock lives on the main OS thread (Windows ties a
 // window and its messages to the thread that created it).
@@ -42,6 +45,9 @@ func main() {
 
 	appLang = windowsLanguage()
 	jumpID := switchArg(os.Args[1:]) // a jump list entry was clicked
+	if pid := updatedArg(os.Args[1:]); pid > 0 {
+		waitForExit(pid, 15*time.Second) // the old version is closing
+	}
 
 	cfg, err := os.UserConfigDir() // %AppData%
 	if err != nil {
@@ -101,6 +107,11 @@ func main() {
 		return
 	}
 
+	// What a previous one-click update left (Swapr.exe.old).
+	if exe, err := sw.executable(); err == nil {
+		cleanupOldExecutables(exe)
+	}
+
 	// A language chosen in the app overrides the Windows auto-detection.
 	if l := sw.store.data.Lang; l == "fr" || l == "en" {
 		appLang = l
@@ -130,6 +141,20 @@ func main() {
 		Switch:   func(id string) { jumpSwitch(url, id, askYesNo, tellBox) },
 	})
 	ui.OnShow = windows.show
+	ui.OnRestart = func() { // after a one-click update: start the new .exe, quit this one
+		exe, err := sw.executable()
+		if err == nil {
+			err = exec.Command(exe, updatedFlag, strconv.Itoa(os.Getpid())).Start()
+		}
+		if err != nil {
+			messageBox(L("Swapr a été mis à jour. Relance-le pour utiliser la nouvelle version.", "Swapr was updated. Start it again to use the new version."), mbIconInfo)
+		}
+		if tr != nil {
+			tr.quit()
+		} else {
+			windows.close()
+		}
+	}
 	ui.OnChange = func() { // accounts changed: rewrite the jump list and the icon's menu
 		background(sw.SyncJumpList)
 		if tr != nil {
@@ -139,6 +164,7 @@ func main() {
 
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
+	go sw.WatchProfiles() // cards kept up to date while a game is open
 	if jumpID == "" {
 		sw.StartupUpdateCheck() // does nothing unless the user turned it on
 	}
@@ -386,4 +412,14 @@ func openURL(url string) error {
 		return errors.New(L("impossible d'ouvrir le navigateur", "could not open the browser"))
 	}
 	return nil
+}
+
+// waitForExit waits until a process has quit (at most d).
+func waitForExit(pid int, d time.Duration) {
+	h, err := syscall.OpenProcess(syscall.SYNCHRONIZE, false, uint32(pid))
+	if err != nil {
+		return // already gone
+	}
+	defer syscall.CloseHandle(h)
+	_, _ = syscall.WaitForSingleObject(h, uint32(d.Milliseconds()))
 }

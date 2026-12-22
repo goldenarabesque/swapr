@@ -142,6 +142,11 @@ func (winSystem) ValorantProfile(riotDir, puuid string) (valProfile, bool) {
 	return p, err == nil
 }
 
+func (winSystem) LolProfile(lolDir string) (lolProfile, bool) {
+	p, err := queryLolProfile(lolDir)
+	return p, err == nil
+}
+
 func (winSystem) OpenURL(url string) error { return openURL(url) }
 
 func (winSystem) GetSettings(riotDir, puuid string) ([]byte, error) {

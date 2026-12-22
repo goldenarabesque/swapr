@@ -47,23 +47,36 @@ func gameFor(option int) (product string, procs []string) {
 // can outlive an uninstall, hence the check of the program itself.
 func gameInstalled(programData, product string) bool {
 	exe := map[string]string{"valorant": "VALORANT.exe", "league_of_legends": "LeagueClient.exe"}[product]
-	if programData == "" || exe == "" {
+	if exe == "" {
+		return false
+	}
+	dir, ok := gameInstallDir(programData, product)
+	if !ok {
 		return false // can't tell: better not to start a download
+	}
+	fi, err := os.Stat(filepath.Join(dir, exe))
+	return err == nil && !fi.IsDir()
+}
+
+// gameInstallDir: where the Riot Client installed a game, as it notes it in
+// %ProgramData%\Riot Games\Metadata.
+func gameInstallDir(programData, product string) (string, bool) {
+	if programData == "" || product == "" {
+		return "", false
 	}
 	b, err := os.ReadFile(filepath.Join(programData, "Riot Games", "Metadata", product+".live", product+".live.product_settings.yaml"))
 	if err != nil {
-		return false
+		return "", false
 	}
 	for _, line := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
 			continue // only the top-level key
 		}
 		if k, v, ok := yamlKV(line); ok && k == "product_install_full_path" && v != "" {
-			fi, err := os.Stat(filepath.Join(filepath.FromSlash(v), exe))
-			return err == nil && !fi.IsDir()
+			return filepath.FromSlash(v), true
 		}
 	}
-	return false
+	return "", false
 }
 
 // startPressPlay runs pressPlayLoop in the background for the launch that

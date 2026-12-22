@@ -62,7 +62,13 @@ func (e *httpStatusError) Error() string {
 // localCall sends one request to the Riot Client's local API, with an
 // optional JSON body, and returns the answer (at most limit bytes).
 func localCall(riotDir, method, endpoint string, body []byte, limit int64, timeout time.Duration) ([]byte, error) {
-	raw, err := os.ReadFile(filepath.Join(riotDir, "Config", "lockfile"))
+	return lockfileCall(filepath.Join(riotDir, "Config", "lockfile"), method, endpoint, body, limit, timeout)
+}
+
+// lockfileCall sends one request to the local API described by a lockfile:
+// the Riot Client's, or the League of Legends client's (lolclient.go).
+func lockfileCall(lockPath, method, endpoint string, body []byte, limit int64, timeout time.Duration) ([]byte, error) {
+	raw, err := os.ReadFile(lockPath)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +80,7 @@ func localCall(riotDir, method, endpoint string, body []byte, limit int64, timeo
 		Timeout: timeout,
 		Transport: &http.Transport{
 			Proxy: nil, // never a proxy: the request stays on this machine
-			// The Riot Client uses a local self-signed certificate; we only
+			// Riot's clients use a local self-signed certificate; we only
 			// talk to 127.0.0.1, so no certificate verification.
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		},

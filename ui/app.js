@@ -25,12 +25,19 @@ const TEXTS = {
     langLabel: "Langue",
     updateAvailable: "Nouvelle version disponible : %s",
     updateDownload: "Télécharger",
+    updateInstall: "Installer",
+    updateNews: "Nouveautés",
+    updatingTitle: "Mise à jour de Swapr",
+    updateRestarting: "Swapr redémarre avec la version %s…",
+    updatedToast: "Swapr est à jour : version %s.",
+    updateFolderTitle: "Mise à jour impossible ici",
+    updateOpenPage: "Ouvrir la page",
     updateDismiss: "Masquer",
     updatesTitle: "Mises à jour",
     updatesAuto: "Vérifier au démarrage",
     updatesCheckNow: "Vérifier maintenant",
     updatesChecking: "Vérification…",
-    updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé automatiquement.",
+    updatesNote: "Désactivé par défaut. Une fois activé, Swapr envoie une seule requête anonyme à GitHub pour lire le numéro de la dernière version. Rien n'est installé sans ton clic : « Installer » télécharge la nouvelle version depuis GitHub, vérifie son empreinte SHA-256, puis redémarre Swapr.",
     windowsTitle: "Windows",
     bugTitle: "Un problème ?",
     bugButton: "Signaler un bug",
@@ -106,12 +113,14 @@ const TEXTS = {
     deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
     deleted: "« %s » supprimé.",
     helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte (ou double-clic)."]],
-    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand tu joues à VALORANT, Swapr lit sur ton PC la carte de joueur, le rang et le niveau du compte, et télécharge l'image de la carte depuis valorant-api.com.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
+    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr lit sur ton PC le rang et le niveau du compte connecté (et sa carte de joueur ou son icône LoL), et met sa carte à jour tout seul toutes les 30 secondes. L'image de la carte VALORANT vient de valorant-api.com ; l'icône LoL vient du client LoL lui-même. Choisis LoL dans « Ouvrir après le changement » pour voir les infos LoL sur les cartes.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
     helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
     disclaimer: "Swapr n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
     justNow: "à l'instant", minAgo: "il y a %s min", hAgo: "il y a %s h", dAgo: "il y a %s j", never: "jamais",
     level: "Niv. %s",
     ranks: ["Non classé", "Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel", "Radiant"],
+    lolRanks: ["Fer", "Bronze", "Argent", "Or", "Platine", "Émeraude", "Diamant", "Maître", "Grand Maître", "Challenger"],
+    lolIconOf: "Icône LoL de %s",
     copySettings: "Copier les réglages VALORANT",
     copySettingsBody: "Les viseurs, les touches, la sensibilité et tous les autres réglages VALORANT de « %s » seront copiés sur les comptes choisis, chacun la prochaine fois que tu passeras dessus. Les réglages de chaque compte sont sauvegardés avant, pour pouvoir les remettre.",
     copySettingsNote: "Pour ça, Swapr lit et écrit les réglages sur le serveur de réglages de Riot, avec la session du compte connecté, comme le jeu. Ce n'est pas une adresse officielle : la copie peut cesser de marcher si Riot la change.",
@@ -151,12 +160,19 @@ const TEXTS = {
     langLabel: "Language",
     updateAvailable: "New version available: %s",
     updateDownload: "Download",
+    updateInstall: "Install",
+    updateNews: "What’s new",
+    updatingTitle: "Updating Swapr",
+    updateRestarting: "Swapr is restarting with version %s…",
+    updatedToast: "Swapr was updated to %s.",
+    updateFolderTitle: "Can’t update here",
+    updateOpenPage: "Open the page",
     updateDismiss: "Dismiss",
     updatesTitle: "Updates",
     updatesAuto: "Check at startup",
     updatesCheckNow: "Check now",
     updatesChecking: "Checking…",
-    updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed automatically.",
+    updatesNote: "Off by default. When on, Swapr sends one anonymous request to GitHub to read the latest version number. Nothing is installed without your click: “Install” downloads the new version from GitHub, checks its SHA-256, then restarts Swapr.",
     windowsTitle: "Windows",
     bugTitle: "Something wrong?",
     bugButton: "Report a bug",
@@ -232,12 +248,14 @@ const TEXTS = {
     deleteBody: "Its saved session will be erased. To add it back, you'll need to sign in to it again.",
     deleted: "“%s” deleted.",
     helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card (or double-click it)."]],
-    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile you play VALORANT, Swapr reads the account's player card, rank and level on your PC, and downloads the card image from valorant-api.com.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
+    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile VALORANT or the League client is open, Swapr reads the signed-in account's rank and level (and its player card or League icon) on your PC, and updates its card by itself every 30 seconds. The VALORANT card image comes from valorant-api.com; the League icon comes from the League client itself. Pick LoL in “Open after switching” to see League info on the cards.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
     helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
     disclaimer: "Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
     justNow: "just now", minAgo: "%s min ago", hAgo: "%s h ago", dAgo: "%s d ago", never: "never",
     level: "Lvl %s",
     ranks: ["Unranked", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"],
+    lolRanks: ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond", "Master", "Grandmaster", "Challenger"],
+    lolIconOf: "%s’s LoL icon",
     copySettings: "Copy VALORANT settings",
     copySettingsBody: "Crosshairs, keybinds, sensitivity and every other VALORANT setting of “%s” will be copied to the accounts you pick, each the next time you switch to it. Each account's own settings are saved first, so you can put them back.",
     copySettingsNote: "For this, Swapr reads and writes the settings on Riot's settings service, with the signed-in account's session, like the game does. It isn't an official address: copying may stop working if Riot changes it.",
@@ -388,6 +406,33 @@ function rankBadge(tier) {
   return h("span.rank.rank-" + RANK_CLASSES[family], {}, h("i"), t("ranks")[family] + div);
 }
 
+// League of Legends rank ("GOLD" + "II"; no division from Master up).
+const LOL_TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"];
+function lolRankBadge(tier, div) {
+  const i = LOL_TIERS.indexOf(tier || "");
+  if (i < 0) return null;
+  return h("span.rank.rank-" + tier.toLowerCase(), {}, h("i"), t("lolRanks")[i] + (div ? " " + div : ""));
+}
+
+// Which game a card speaks about: League when "Open after switching" is
+// LoL (or the account only has League info), VALORANT otherwise.
+function profileGame(a) {
+  if (state && state.launch === 2) return "lol";
+  const val = !!(a.rank || a.level || a.banner);
+  const lol = !!(a.lolTier || a.lolLevel || a.lolAvatar);
+  return val || !lol ? "val" : "lol";
+}
+function profileBits(a) {
+  if (profileGame(a) === "lol") {
+    return {
+      badge: lolRankBadge(a.lolTier, a.lolDivision),
+      level: a.lolLevel,
+      icon: a.lolAvatar ? h("img.lol-icon", { src: a.lolAvatar, alt: t("lolIconOf", a.name), draggable: "false", onerror: (e) => e.currentTarget.remove() }) : null,
+    };
+  }
+  return { badge: rankBadge(a.rank), level: a.level, icon: null };
+}
+
 function ago(iso) {
   const time = iso ? new Date(iso).getTime() : NaN;
   if (!time || new Date(iso).getFullYear() < 2000) return t("never");
@@ -436,6 +481,7 @@ async function load() {
       applyStaticTexts();
     }
     render();
+    if (state.updatedTo) toast(t("updatedToast", state.updatedTo));
     if (settingsWanted) settingsAsked();
   } catch { /* the "connection lost" screen handles it */ }
 }
@@ -460,12 +506,13 @@ function renderHero() {
   if (acc) {
     hero.append(cardArt("div.hero-banner", acc.name, acc.banner, true));
     hero.classList.add("has-banner");
-    const chips = [rankBadge(acc.rank), acc.level ? h("span.chip", { text: t("level", acc.level) }) : null].filter(Boolean);
+    const pb = profileBits(acc);
+    const chips = [pb.badge, pb.level ? h("span.chip", { text: t("level", pb.level) }) : null].filter(Boolean);
     hero.append(
       h("div.hero-label", {}, h("span.pulse.ok"), t("sessionActive")),
       h("div.hero-row", {},
         h("div.hero-name", {},
-          nameNode("strong", acc.name),
+          pb.icon ? h("div.name-line", {}, pb.icon, nameNode("strong", acc.name)) : nameNode("strong", acc.name),
           h("span", { text: acc.riotId || t("unknownRiotId") }),
           chips.length ? h("div.chips", {}, chips) : null),
         h("span.tag.ok", {}, icon("check"), t("savedTag"))),
@@ -511,15 +558,16 @@ function renderAccounts() {
   const verb = state.launch === 3 ? t("switchVerb") : t("play");
   state.accounts.forEach((a, i) => {
     const current = a.id === state.currentId;
+    const pb = profileBits(a);
     const metaBits = [a.riotId || t("unknownRiotId")];
-    if (a.level) metaBits.push(t("level", a.level));
+    if (pb.level) metaBits.push(t("level", pb.level));
     const meta = h("div.card-meta", {}, metaBits.join("  ·  "), h("i", { text: "  ·  " + ago(a.savedAt) }));
     list.append(h("li.card" + (current ? ".current" : ""), {
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
       ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
     },
       cardArt("div.row-art", a.name, a.banner),
-      h("div.card-info", {}, h("div.card-title", {}, nameNode("div.card-name", a.name), rankBadge(a.rank), settingsTag(a)), meta),
+      h("div.card-info", {}, h("div.card-title", {}, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
       h("div.card-actions", {},
         current
           ? h("span.tag.ok", {}, t("current"))
@@ -836,7 +884,8 @@ function renderUpdate() {
   el.replaceChildren(
     h("span.update-dot", {}, icon("refresh")),
     h("span.update-text", { text: t("updateAvailable", u.version) }),
-    h("button.btn.small.primary", { type: "button", onclick: openUpdate }, t("updateDownload")),
+    h("button.update-news", { type: "button", onclick: openUpdate }, t("updateNews")),
+    h("button.btn.small.primary", { type: "button", onclick: installUpdate }, t("updateInstall")),
     h("button.update-close", { type: "button", title: t("updateDismiss"), "aria-label": t("updateDismiss"),
       onclick: () => { updateDismissed = u.version; renderUpdate(); } }, icon("x")));
   el.hidden = false;
@@ -844,6 +893,29 @@ function renderUpdate() {
 
 async function openUpdate() {
   try { await api("/api/open-update", {}); } catch (e) { toast(e.message, "err"); }
+}
+
+// One click: Swapr downloads the new version, checks its SHA-256 and
+// restarts; this window closes and the new one opens.
+async function installUpdate() {
+  const u = state && state.update;
+  if (!u || busy) return;
+  busy = true;
+  $("#modal-root").hidden = true;
+  $("#modal-root").replaceChildren();
+  showBusy(t("updatingTitle"));
+  try {
+    await api("/api/install-update", {});
+    $("#busy-step").textContent = t("updateRestarting", u.version);
+  } catch (e) {
+    hideBusy();
+    busy = false;
+    if (e.code === "folder") {
+      if (await dialog({ ic: "alert", tone: "warn", title: t("updateFolderTitle"), body: e.message, confirm: t("updateOpenPage") })) openUpdate();
+    } else {
+      failDialog(e.message);
+    }
+  }
 }
 
 async function checkUpdates() {
@@ -858,7 +930,7 @@ function updateStatus(el, kind, text) {
   el.className = "upd-status " + kind;
   const dot = h("span.upd-status-dot", {}, icon(kind === "ok" ? "check" : kind === "new" ? "refresh" : "alert"));
   const parts = [dot, h("span.upd-status-text", { text })];
-  if (kind === "new") parts.push(h("button.btn.small.primary", { type: "button", onclick: openUpdate }, t("updateDownload")));
+  if (kind === "new") parts.push(h("button.btn.small.primary", { type: "button", onclick: installUpdate }, t("updateInstall")));
   el.replaceChildren(...parts);
   el.hidden = false;
 }

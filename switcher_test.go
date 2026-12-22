@@ -35,7 +35,9 @@ type fakeSystem struct {
 	idAfter   int          // Identity says "signed out" for the first idAfter calls
 	onPlay    func(string) // e.g. the game starts
 	playErr   error
-	playTries int // PressPlay calls, refused ones included
+	playTries int         // PressPlay calls, refused ones included
+	lol       *lolProfile // the open League client's account (nil: none)
+	lolDirs   []string    // LolProfile calls
 }
 
 func (f *fakeSystem) Processes() ([]string, error) {
@@ -105,6 +107,13 @@ func (f *fakeSystem) QuitClient(string) bool { f.quits++; return true }
 func (f *fakeSystem) ValorantProfile(_, puuid string) (valProfile, bool) {
 	p, ok := f.profiles[puuid]
 	return p, ok
+}
+func (f *fakeSystem) LolProfile(dir string) (lolProfile, bool) {
+	f.lolDirs = append(f.lolDirs, dir)
+	if f.lol == nil {
+		return lolProfile{}, false
+	}
+	return *f.lol, true
 }
 func (f *fakeSystem) OpenURL(u string) error { f.opened = append(f.opened, u); return nil }
 func (f *fakeSystem) PressPlay(_, product string) error {

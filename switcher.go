@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -51,6 +52,8 @@ type System interface {
 	Identity(riotDir string) (riotIdentity, bool)
 	QuitClient(riotDir string) bool // true if the client agreed to close
 	ValorantProfile(riotDir, puuid string) (valProfile, bool)
+	// LolProfile reads the open League of Legends client (lolclient.go).
+	LolProfile(lolDir string) (lolProfile, bool)
 	OpenURL(url string) error
 	// VALORANT settings of the signed-in account, through the Riot Client's
 	// local API (valsettings.go): a JSON object.
@@ -91,6 +94,16 @@ type Switcher struct {
 	spawn         func(func())  // runs it in the background (tests run it by hand)
 	programData   string        // %ProgramData%, where the Riot Client notes installed games
 	notInstalled  string        // the game asked for wasn't installed (for the result)
+
+	// Cards kept up to date while a game is open (WatchProfiles).
+	profileEvery time.Duration // 0: every 30 s
+	profileKick  chan struct{} // "refresh now", from the window
+	profileLast  time.Time     // last refresh (guarded by profileMu)
+	profileMu    sync.Mutex
+
+	// One-click update (selfupdate.go).
+	updatedTo string // this version replaced an older one: say it once
+	updating  atomic.Bool
 }
 
 func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, error) {
@@ -98,7 +111,9 @@ func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, err
 	if err != nil {
 		return nil, err
 	}
-	return &Switcher{riotDir: riotDir, store: st, sys: sys, programData: os.Getenv("ProgramData")}, nil
+	s := &Switcher{riotDir: riotDir, store: st, sys: sys, programData: os.Getenv("ProgramData"), profileKick: make(chan struct{}, 1)}
+	s.noteVersion()
+	return s, nil
 }
 
 // GamesRunningError: a game is open and closing it was not accepted.
@@ -152,9 +167,10 @@ type SessionInfo struct {
 // AccountView: an account as the UI shows it.
 type AccountView struct {
 	Account
-	Avatar  string `json:"avatar,omitempty"`  // square player-card image
-	Banner  string `json:"banner,omitempty"`  // wide banner
-	Tracker bool   `json:"tracker,omitempty"` // a tracker.gg profile can be opened
+	Avatar    string `json:"avatar,omitempty"`    // square player-card image
+	Banner    string `json:"banner,omitempty"`    // wide banner
+	LolAvatar string `json:"lolAvatar,omitempty"` // League of Legends profile icon
+	Tracker   bool   `json:"tracker,omitempty"`   // a tracker.gg profile can be opened
 
 	SettingsPending string `json:"settingsPending,omitempty"` // "copy" or "restore", waiting for this account
 	SettingsFrom    string `json:"settingsFrom,omitempty"`    // name of the account whose settings are copied
@@ -175,6 +191,8 @@ type Status struct {
 	Startup       bool          `json:"startup"`
 	// Games installed on this PC ("valorant", "league"), for "Open after switching".
 	Installed map[string]bool `json:"installed"`
+	// Swapr was just updated to this version (said once).
+	UpdatedTo string `json:"updatedTo,omitempty"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -186,6 +204,9 @@ func (s *Switcher) view(a Account) AccountView {
 		if p, ok := s.store.cardPath(a.CardID, "wide"); ok && fileExists(p) {
 			v.Banner = "/api/card/" + a.CardID + "/wide"
 		}
+	}
+	if p, ok := s.store.lolIconPath(a.LolIcon); ok && fileExists(p) {
+		v.LolAvatar = "/api/lol-icon/" + strconv.Itoa(a.LolIcon)
 	}
 	_, v.Tracker = trackerURL(riotIDOf(a))
 	s.settingsView(&v)
@@ -219,10 +240,14 @@ func (s *Switcher) Status() Status {
 	}
 	startup := s.StartupEnabled()
 	persisted := persistedOnDisk(s.riotDir)
+	if anyRunning(procs, "leagueclientux.exe") {
+		s.kickProfiles() // read the League client in the background
+	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup}
+	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup, UpdatedTo: s.updatedTo}
+	s.updatedTo = ""
 	st.Installed = map[string]bool{"valorant": gameInstalled(s.programData, "valorant"), "league": gameInstalled(s.programData, "league_of_legends")}
 	idx := -1
 	if has && ident.PUUID != "" {
