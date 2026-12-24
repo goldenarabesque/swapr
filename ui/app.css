@@ -496,6 +496,14 @@ body.intro-on > .top, body.intro-on > main, body.intro-on > .dock { opacity: 0; 
    about 1.7× its real size (452×128), so it stays sharp: it sits on the
    right and fades into a blurred copy of itself. */
 @media (min-width: 1000px) {
+  /* Dialogs use the room: wider, so they need less scrolling */
+  .modal { max-width: 460px; }
+  .modal:has(.legal), .modal:has(.notes) { max-width: 600px; }
+  .modal:has(.settings) { max-width: 860px; }
+  .settings { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 14px; align-items: start; }
+  .settings > .updates:first-child { grid-row: span 2; }
+  .settings > .updates:nth-child(2) { margin-top: 4px; }
+  .settings > .version-tag { grid-column: 1 / -1; }
   .hero-banner .art {
     left: auto; right: 0; width: min(100%, 780px);
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%), linear-gradient(180deg, #000 62%, transparent 100%);
