@@ -164,7 +164,10 @@ func main() {
 
 	srv := &http.Server{Handler: ui.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
-	go sw.WatchProfiles() // cards kept up to date while a game is open
+	go func() {
+		sw.checkSavedSessions() // saved sessions that no longer sign in
+		sw.WatchProfiles()      // cards and activity kept up to date
+	}()
 	if jumpID == "" {
 		sw.StartupUpdateCheck() // does nothing unless the user turned it on
 	}

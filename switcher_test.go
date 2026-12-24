@@ -35,9 +35,10 @@ type fakeSystem struct {
 	idAfter   int          // Identity says "signed out" for the first idAfter calls
 	onPlay    func(string) // e.g. the game starts
 	playErr   error
-	playTries int         // PressPlay calls, refused ones included
-	lol       *lolProfile // the open League client's account (nil: none)
-	lolDirs   []string    // LolProfile calls
+	playTries int                 // PressPlay calls, refused ones included
+	lol       *lolProfile         // the open League client's account (nil: none)
+	lolDirs   []string            // LolProfile calls
+	pres      map[string]Activity // presence list (nil: can't be read)
 }
 
 func (f *fakeSystem) Processes() ([]string, error) {
@@ -114,6 +115,16 @@ func (f *fakeSystem) LolProfile(dir string) (lolProfile, bool) {
 		return lolProfile{}, false
 	}
 	return *f.lol, true
+}
+func (f *fakeSystem) Presences(string) (map[string]Activity, bool) {
+	if f.pres == nil {
+		return nil, false
+	}
+	cp := map[string]Activity{}
+	for k, v := range f.pres {
+		cp[k] = v
+	}
+	return cp, true
 }
 func (f *fakeSystem) OpenURL(u string) error { f.opened = append(f.opened, u); return nil }
 func (f *fakeSystem) PressPlay(_, product string) error {

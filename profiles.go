@@ -5,13 +5,14 @@ import (
 	"time"
 )
 
-// Cards kept up to date while a game is open.
+// Cards kept up to date while the Riot Client is open.
 //
-// While VALORANT or the League of Legends client runs, Swapr reads the
-// signed-in account's profile every half minute (rank, level, player card,
-// League icon), on this PC only (local APIs, see valorant.go and
-// lolclient.go), and refreshes the window when something changed. Nothing
-// is read when no game is open.
+// Every half minute, while the Riot Client runs, Swapr reads on this PC only
+// (local APIs): the presence list (what the signed-in account and its friends
+// are doing, presence.go) and, while VALORANT or the League of Legends client
+// is open, the signed-in account's profile (rank, level, player card, League
+// icon; valorant.go and lolclient.go). It refreshes the window when something
+// changed. Nothing is read when the Riot Client is closed.
 
 const defaultProfileEvery = 30 * time.Second
 
@@ -58,22 +59,33 @@ func (s *Switcher) refreshProfiles(kicked bool) bool {
 	s.profileMu.Unlock()
 
 	procs, err := s.sys.Processes()
-	if err != nil || !anyRunning(procs, "riotclientservices.exe") {
+	if err != nil {
 		return false
 	}
+	if !anyRunning(procs, "riotclientservices.exe") {
+		// Client closed: no one's activity is known any more.
+		s.mu.Lock()
+		changed := s.pres != nil
+		s.pres, s.presSelf = nil, ""
+		cb := s.changed
+		s.mu.Unlock()
+		if changed && cb != nil {
+			cb()
+		}
+		return changed
+	}
+	ident, hasID := s.sys.Identity(s.riotDir)
+	if hasID && ident.PUUID == "" {
+		hasID = false
+	}
+	pres, hasPres := s.sys.Presences(s.riotDir)
+
 	valRunning := anyRunning(procs, "valorant-win64-shipping.exe")
 	lolRunning := anyRunning(procs, "leagueclientux.exe")
-	if !valRunning && !lolRunning {
-		return false
-	}
 	var vp valProfile
-	var ident riotIdentity
 	hasVal := false
-	if valRunning {
-		if id, ok := s.sys.Identity(s.riotDir); ok && id.PUUID != "" {
-			ident = id
-			vp, hasVal = s.sys.ValorantProfile(s.riotDir, id.PUUID)
-		}
+	if valRunning && hasID {
+		vp, hasVal = s.sys.ValorantProfile(s.riotDir, ident.PUUID)
 	}
 	var lp lolProfile
 	hasLol, iconNew := false, false
@@ -104,12 +116,39 @@ func (s *Switcher) refreshProfiles(kicked bool) bool {
 			changed = true
 		}
 	}
+	self := ""
+	if hasID {
+		self = ident.PUUID
+	}
+	if !hasPres {
+		pres = nil
+	}
+	if !sameActivities(s.pres, pres) || (pres != nil && s.presSelf != self) {
+		changed = true // what the window shows about activity changed
+	}
+	s.pres, s.presSelf = pres, self
+	if s.checkSignedOut(true, hasID) {
+		changed = true
+	}
 	cb := s.changed
 	s.mu.Unlock()
 	if changed && cb != nil {
 		cb()
 	}
 	return changed
+}
+
+// sameActivities: nothing changed in the presence list.
+func sameActivities(a, b map[string]Activity) bool {
+	if (a == nil) != (b == nil) || len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if w, ok := b[k]; !ok || w != v {
+			return false
+		}
+	}
+	return true
 }
 
 // applyLolProfile records an account's League level, icon and rank.

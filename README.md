@@ -24,6 +24,8 @@
 <img src="docs/banners/features.png" alt="Features" width="100%">
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
+- **See who is on which account**: the active session shows what the signed-in account is doing (in the menus, in queue, agent select, in a match). If your saved accounts are friends with the one signed in, a card shows **In a match elsewhere** or **Online elsewhere** when someone uses that account on another device, and Swapr asks before switching to it, so that person isn't signed out. Riot only shows the state of friends: add your accounts as friends of each other.
+- **Sign in again, before it fails**: an account whose saved session no longer signs in (after "Sign out" in the Riot Client, say) shows **Sign in again**, and its button walks you through it.
 - **Cards that stay up to date, VALORANT and LoL**: while VALORANT or the League of Legends client is open, Swapr reads the signed-in account's rank and level (and its player card or League profile icon) every 30 seconds and updates its card, no click needed. Pick **LoL** in "Open after switching" and the cards show League rank, level and icon.
 - **Lives next to the clock**: closing the window keeps Swapr in the notification area. Right-click its icon to see your accounts, each with its player card and the current one in bold, and switch in one click. The same menu has **Open Swapr**, **Settings** and **Quit**, which closes it for good.
 - **Switch from the taskbar too**: pin Swapr to the taskbar and right-click its icon for the same list.
@@ -78,7 +80,7 @@ You don't have to trust us: the code is short and readable, and every release is
 | Where | Why |
 | --- | --- |
 | `127.0.0.1` (Swapr itself) | The interface talks to the .exe through a local server on a random port, protected by a secret token that changes at every launch. Not reachable from the network. |
-| `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read your own VALORANT presence (player card, rank, level), to ask the Riot Client to close cleanly, and, when you pick VALORANT or League after a switch, to press its Play button for you once the account is signed in, only if the game is installed and at most three times (the Riot Client no longer starts the game on its own). Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
+| `127.0.0.1` (Riot Client local API) | To know which account is signed in (Riot ID), to read the presence list (your own VALORANT presence: player card, rank, level; what the signed-in account and its friends are doing, to spot a saved account in use elsewhere), to ask the Riot Client to close cleanly, and, when you pick VALORANT or League after a switch, to press its Play button for you once the account is signed in, only if the game is installed and at most three times (the Riot Client no longer starts the game on its own). Only when you use **Copy VALORANT settings**: to get the signed-in account's session for Riot's settings service (next line). |
 | `player-preferences-euc1.pp.sgp.pvp.net`, or `playerpreferences.riotgames.com` if the first doesn't answer (Riot's settings service) | Only when you use **Copy VALORANT settings** or **Put back previous settings**: reads or writes the signed-in account's VALORANT settings, with that account's own session, like the game does. Swapr first checks the session belongs to the right account. The session is kept in memory for that request only, never saved or logged. |
 | `127.0.0.1` (League of Legends client local API) | Only while the League client is open: reads the signed-in account's level, profile icon and rank, and the icon image, to show them on its card. |
 | `media.valorant-api.com` | Downloads player card images (community asset service). Only the card ID is sent. |
@@ -108,7 +110,7 @@ go test ./...
 go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
 ```
 
-To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_LOL=1`, `DEV_UPDATE=1`).
+To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_LOL=1`, `DEV_ELSEWHERE=1`, `DEV_SIGNEDOUT=1`, `DEV_UPDATE=1`).
 
 | Path | Role |
 | --- | --- |
@@ -118,6 +120,7 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `riot.go` | Riot Client session files: read, pack, verify, restore |
 | `store.go` | Accounts, encrypted sessions, backups |
 | `localapi.go`, `valorant.go` | Riot Client local API, VALORANT presence, tracker.gg and op.gg links |
+| `presence.go`, `signedout.go` | What accounts are doing (signed-in account and friends), saved sessions that no longer sign in |
 | `lolclient.go` | League of Legends client local API: level, profile icon, rank |
 | `profiles.go` | Keeps the cards up to date while VALORANT or the League client is open |
 | `valsettings.go` | Copy VALORANT settings between accounts (applied at the next switch, after saving the target's own settings) |

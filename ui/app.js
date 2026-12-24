@@ -113,7 +113,7 @@ const TEXTS = {
     deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
     deleted: "« %s » supprimé.",
     helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte (ou double-clic)."]],
-    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr lit sur ton PC le rang et le niveau du compte connecté (et sa carte de joueur ou son icône LoL), et met sa carte à jour tout seul toutes les 30 secondes. L'image de la carte VALORANT vient de valorant-api.com ; l'icône LoL vient du client LoL lui-même. Choisis LoL dans « Ouvrir après le changement » pour voir les infos LoL sur les cartes.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
+    helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr lit sur ton PC le rang et le niveau du compte connecté (et sa carte de joueur ou son icône LoL), et met sa carte à jour tout seul toutes les 30 secondes. L'image de la carte VALORANT vient de valorant-api.com ; l'icône LoL vient du client LoL lui-même. Choisis LoL dans « Ouvrir après le changement » pour voir les infos LoL sur les cartes. Swapr montre aussi ce que fait le compte connecté (menu, file, partie) et, si tes comptes sont amis entre eux, quand l'un d'eux est utilisé sur un autre appareil : il te prévient avant de changer, pour ne pas déconnecter la personne.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
     helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
     disclaimer: "Swapr n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
     justNow: "à l'instant", minAgo: "il y a %s min", hAgo: "il y a %s h", dAgo: "il y a %s j", never: "jamais",
@@ -121,6 +121,26 @@ const TEXTS = {
     ranks: ["Non classé", "Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel", "Radiant"],
     lolRanks: ["Fer", "Bronze", "Argent", "Or", "Platine", "Émeraude", "Diamant", "Maître", "Grand Maître", "Challenger"],
     lolIconOf: "Icône LoL de %s",
+    actMenu: "Dans le menu",
+    actQueue: "En file",
+    actPregameVal: "Sélection d’agent",
+    actPregameLol: "Sélection des champions",
+    actIngame: "En partie",
+    actRange: "Au stand de tir",
+    actOnline: "En ligne",
+    queueCompetitive: "Compétition",
+    queueUnrated: "Non classée",
+    queueCustom: "Partie perso",
+    actActivityOf: "Ce que fait %s en ce moment",
+    elsewhereOnline: "En ligne ailleurs",
+    elsewherePlaying: "En partie ailleurs",
+    elsewhereHint: "Quelqu’un utilise ce compte sur un autre appareil : %s",
+    elsewhereGo: "Changer quand même",
+    signedOutChip: "À reconnecter",
+    signedOutHint: "Sa session enregistrée n’est plus connectée : reconnecte-toi à ce compte une fois.",
+    relogin: "Reconnecter",
+    reloginTitle: "Reconnecter « %s »",
+    reloginSteps: [["Le Riot Client se ferme et se rouvre sur l’écran de ", "connexion", "."], ["Connecte-toi à ce compte en cochant ", "Rester connecté", "."], ["Reviens ici et clique sur ", "Enregistrer", " : sa session est mise à jour."]],
     copySettings: "Copier les réglages VALORANT",
     copySettingsBody: "Les viseurs, les touches, la sensibilité et tous les autres réglages VALORANT de « %s » seront copiés sur les comptes choisis, chacun la prochaine fois que tu passeras dessus. Les réglages de chaque compte sont sauvegardés avant, pour pouvoir les remettre.",
     copySettingsNote: "Pour ça, Swapr lit et écrit les réglages sur le serveur de réglages de Riot, avec la session du compte connecté, comme le jeu. Ce n'est pas une adresse officielle : la copie peut cesser de marcher si Riot la change.",
@@ -248,7 +268,7 @@ const TEXTS = {
     deleteBody: "Its saved session will be erased. To add it back, you'll need to sign in to it again.",
     deleted: "“%s” deleted.",
     helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card (or double-click it)."]],
-    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile VALORANT or the League client is open, Swapr reads the signed-in account's rank and level (and its player card or League icon) on your PC, and updates its card by itself every 30 seconds. The VALORANT card image comes from valorant-api.com; the League icon comes from the League client itself. Pick LoL in “Open after switching” to see League info on the cards.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
+    helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile VALORANT or the League client is open, Swapr reads the signed-in account's rank and level (and its player card or League icon) on your PC, and updates its card by itself every 30 seconds. The VALORANT card image comes from valorant-api.com; the League icon comes from the League client itself. Pick LoL in “Open after switching” to see League info on the cards. Swapr also shows what the signed-in account is doing (menus, queue, match) and, if your accounts are friends with each other, when one of them is in use on another device: it asks before switching, so that person isn't signed out.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
     helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
     disclaimer: "Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
     justNow: "just now", minAgo: "%s min ago", hAgo: "%s h ago", dAgo: "%s d ago", never: "never",
@@ -256,6 +276,26 @@ const TEXTS = {
     ranks: ["Unranked", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"],
     lolRanks: ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond", "Master", "Grandmaster", "Challenger"],
     lolIconOf: "%s’s LoL icon",
+    actMenu: "In the menus",
+    actQueue: "In queue",
+    actPregameVal: "Agent select",
+    actPregameLol: "Champion select",
+    actIngame: "In a match",
+    actRange: "In the range",
+    actOnline: "Online",
+    queueCompetitive: "Competitive",
+    queueUnrated: "Unrated",
+    queueCustom: "Custom game",
+    actActivityOf: "What %s is doing right now",
+    elsewhereOnline: "Online elsewhere",
+    elsewherePlaying: "In a match elsewhere",
+    elsewhereHint: "Someone is using this account on another device: %s",
+    elsewhereGo: "Switch anyway",
+    signedOutChip: "Sign in again",
+    signedOutHint: "Its saved session is no longer signed in: sign in to this account once.",
+    relogin: "Sign in",
+    reloginTitle: "Sign in to “%s” again",
+    reloginSteps: [["The Riot Client closes and reopens on the ", "sign-in", " screen."], ["Sign in to this account with ", "Stay signed in", " checked."], ["Come back here and click ", "Save", ": its session is updated."]],
     copySettings: "Copy VALORANT settings",
     copySettingsBody: "Crosshairs, keybinds, sensitivity and every other VALORANT setting of “%s” will be copied to the accounts you pick, each the next time you switch to it. Each account's own settings are saved first, so you can put them back.",
     copySettingsNote: "For this, Swapr reads and writes the settings on Riot's settings service, with the signed-in account's session, like the game does. It isn't an official address: copying may stop working if Riot changes it.",
@@ -434,6 +474,35 @@ function profileBits(a) {
   return { badge: rankBadge(a.rank), level: a.level, icon: null };
 }
 
+// What an account is doing: "In a match · Competitive", "In the menus · LoL"…
+function activityText(act) {
+  if (!act) return "";
+  const lol = act.game === "league";
+  const label = {
+    menu: t("actMenu"), queue: t("actQueue"), ingame: t("actIngame"), range: t("actRange"), online: t("actOnline"),
+    pregame: lol ? t("actPregameLol") : t("actPregameVal"),
+  }[act.state] || t("actOnline");
+  const queue = { competitive: t("queueCompetitive"), unrated: t("queueUnrated"), custom: t("queueCustom") }[act.queue || ""];
+  const game = lol ? "LoL" : act.game === "valorant" ? "VALORANT" : "";
+  return [label, queue || game].filter(Boolean).join(" · ");
+}
+const isPlaying = (act) => !!act && (act.state === "ingame" || act.state === "pregame");
+
+// A small status pill: "live" (green), "game" (red) or "warn" (orange).
+function presChip(kind, text, title) {
+  return h("span.pres." + kind, { title: title || text }, h("span.dot"), text);
+}
+
+// The pill a card shows instead of "saved … ago", if any.
+function cardStatus(a) {
+  if (a.signedOut) return presChip("warn", t("signedOutChip"), t("signedOutHint"));
+  if (a.elsewhere) {
+    const playing = isPlaying(a.elsewhere);
+    return presChip(playing ? "game" : "live", t(playing ? "elsewherePlaying" : "elsewhereOnline"), t("elsewhereHint", activityText(a.elsewhere)));
+  }
+  return null;
+}
+
 function ago(iso) {
   const time = iso ? new Date(iso).getTime() : NaN;
   if (!time || new Date(iso).getFullYear() < 2000) return t("never");
@@ -466,6 +535,7 @@ async function api(path, body) {
     const e = new Error(data.error || t("error", r.status));
     e.code = data.code;
     e.games = data.games || [];
+    e.activity = data.activity || null;
     throw e;
   }
   return data;
@@ -508,7 +578,8 @@ function renderHero() {
     hero.append(cardArt("div.hero-banner", acc.name, acc.banner, true));
     hero.classList.add("has-banner");
     const pb = profileBits(acc);
-    const chips = [pb.badge, pb.level ? h("span.chip", { text: t("level", pb.level) }) : null].filter(Boolean);
+    const act = state.activity ? presChip(isPlaying(state.activity) ? "game" : "live", activityText(state.activity), t("actActivityOf", acc.name)) : null;
+    const chips = [pb.badge, pb.level ? h("span.chip", { text: t("level", pb.level) }) : null, act].filter(Boolean);
     hero.append(
       h("div.hero-label", {}, h("span.pulse.ok"), t("sessionActive")),
       h("div.hero-row", {},
@@ -562,17 +633,20 @@ function renderAccounts() {
     const pb = profileBits(a);
     const metaBits = [a.riotId || t("unknownRiotId")];
     if (pb.level) metaBits.push(t("level", pb.level));
-    const meta = h("div.card-meta", {}, metaBits.join("  ·  "), h("i", { text: "  ·  " + ago(a.savedAt) }));
+    const status = current ? null : cardStatus(a);
+    const meta = h("div.card-meta", {}, metaBits.join("  ·  "), status ? h("i", { text: "  ·  " }) : h("i", { text: "  ·  " + ago(a.savedAt) }), status);
     list.append(h("li.card" + (current ? ".current" : ""), {
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
-      ondblclick: (e) => { if (!current && !e.target.closest("button")) switchTo(a); },
+      ondblclick: (e) => { if (!current && !e.target.closest("button")) (a.signedOut ? relogin(a) : switchTo(a)); },
     },
       cardArt("div.row-art", a.name, a.banner, true),
       h("div.card-info", {}, h("div.card-title", {}, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
       h("div.card-actions", {},
         current
           ? h("span.tag.ok", {}, t("current"))
-          : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
+          : a.signedOut
+            ? h("button.play.relog", { onclick: () => relogin(a), title: t("signedOutHint") }, t("relogin"), icon("arrow"))
+            : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
         a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a, statsGame()), title: statsTitle(a), "aria-label": statsTitle(a) }, icon("stats")) : null,
         h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
   });
@@ -708,20 +782,36 @@ async function operation(title, path, body = {}) {
   showBusy(title);
   try {
     let res;
-    try {
-      res = await api(path, { ...body, closeGames: false });
-    } catch (e) {
-      if (e.code !== "games") throw e;
-      hideBusy();
-      const go = await dialog({
-        ic: "alert", tone: "warn", danger: true,
-        title: t("isOpen", e.games.join(t("and"))),
-        body: t("gamesBody"),
-        confirm: t("closeContinue"),
-      });
-      if (!go) return;
-      showBusy(title);
-      res = await api(path, { ...body, closeGames: true });
+    const extra = { closeGames: false };
+    for (let tries = 0; !res && tries < 3; tries++) {
+      try {
+        res = await api(path, { ...body, ...extra });
+      } catch (e) {
+        let go;
+        if (e.code === "elsewhere") { // someone is on this account on another device
+          hideBusy();
+          go = await dialog({
+            ic: "alert", tone: "warn", danger: true,
+            title: t(isPlaying(e.activity) ? "elsewherePlaying" : "elsewhereOnline"),
+            body: e.message,
+            confirm: t("elsewhereGo"),
+          });
+          extra.anyway = true;
+        } else if (e.code === "games") {
+          hideBusy();
+          go = await dialog({
+            ic: "alert", tone: "warn", danger: true,
+            title: t("isOpen", e.games.join(t("and"))),
+            body: t("gamesBody"),
+            confirm: t("closeContinue"),
+          });
+          extra.closeGames = true;
+        } else {
+          throw e;
+        }
+        if (!go) return;
+        showBusy(title);
+      }
     }
     hideBusy();
     if (res.message) toast(res.message, "ok");
@@ -760,6 +850,14 @@ async function saveCurrent() {
 async function addAccount() {
   const node = h("div", {}, stepsList(t("addSteps")), h("div.callout", { text: t("neverSignOut") }));
   const go = await dialog({ ic: "plus", title: t("addAccount"), node, confirm: t("letsGo") });
+  if (go) operation(t("opNew"), "/api/add");
+}
+
+// A saved session that no longer signs in: sign in to the account once more,
+// then Save updates it.
+async function relogin(acc) {
+  const node = h("div", {}, stepsList(t("reloginSteps")), h("div.callout", { text: t("neverSignOut") }));
+  const go = await dialog({ ic: "refresh", title: t("reloginTitle", acc.name), node, confirm: t("letsGo") });
   if (go) operation(t("opNew"), "/api/add");
 }
 

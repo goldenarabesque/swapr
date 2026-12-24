@@ -192,6 +192,31 @@ func (d *devSystem) LolProfile(string) (lolProfile, bool) {
 	}
 	return p, true
 }
+
+// Presences: the signed-in account (in VALORANT's menus if the game is open)
+// and, with DEV_ELSEWHERE=1, "Smurf" in a match and "Ranked LoL" in League's
+// menus on other devices.
+func (d *devSystem) Presences(dir string) (map[string]Activity, bool) {
+	d.mu.Lock()
+	val, lol := d.procs["valorant-win64-shipping.exe"], d.procs["leagueclientux.exe"]
+	d.mu.Unlock()
+	out := map[string]Activity{}
+	if id, ok := d.Identity(dir); ok {
+		switch {
+		case val:
+			out[id.PUUID] = Activity{Game: "valorant", State: map[bool]string{true: "ingame", false: "menu"}[os.Getenv("DEV_INGAME") == "1"], Queue: map[bool]string{true: "competitive", false: ""}[os.Getenv("DEV_INGAME") == "1"]}
+		case lol:
+			out[id.PUUID] = Activity{Game: "league", State: "menu"}
+		default:
+			out[id.PUUID] = Activity{State: "online"}
+		}
+	}
+	if os.Getenv("DEV_ELSEWHERE") == "1" {
+		out["a1b2c3d4-0000-4000-8000-000000000002"] = Activity{Game: "valorant", State: "ingame", Queue: "competitive"}
+		out["a1b2c3d4-0000-4000-8000-000000000004"] = Activity{Game: "league", State: "menu"}
+	}
+	return out, true
+}
 func (d *devSystem) OpenURL(u string) error { fmt.Println("open:", u); return nil }
 
 // Fake VALORANT settings: each account starts with its own crosshair colour.
@@ -342,6 +367,9 @@ func main() {
 		for i := range sw.store.data.Accounts {
 			a := &sw.store.data.Accounts[i]
 			a.SavedAt = time.Now().Add(-ages[i])
+			if os.Getenv("DEV_SIGNEDOUT") == "1" && a.Name == "Duo avec Yanis" {
+				a.SignedOut = true
+			}
 			if p, ok := devLolProfiles[a.PUUID]; ok && os.Getenv("DEV_NOLOLDATA") != "1" {
 				a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision = p.Level, p.Icon, p.Tier, p.Division
 				if data, err := devLolIcon("", p.Icon); err == nil {
@@ -369,6 +397,10 @@ func main() {
 	}
 	if os.Getenv("DEV_GAME") == "1" {
 		sys.procs["valorant-win64-shipping.exe"] = true
+		sys.procs["riotclientservices.exe"] = true
+	}
+	if os.Getenv("DEV_ELSEWHERE") == "1" {
+		sys.procs["riotclientservices.exe"] = true
 	}
 	if os.Getenv("DEV_LOL") == "1" { // the League client is open
 		sys.procs["leagueclientux.exe"] = true
@@ -389,6 +421,8 @@ func main() {
 	}
 	u := newUI(sw, "dev", host)
 	u.OnRestart = func() { fmt.Println("restart: the new Swapr.exe would start now") }
+	sw.leftAt = nil // the fake accounts were only "signed out" while being set up
+	sw.checkSavedSessions()
 	sw.profileEvery = 5 * time.Second
 	go sw.WatchProfiles()
 	u.OnChange = func() {

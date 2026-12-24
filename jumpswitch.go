@@ -66,8 +66,8 @@ func postAPI(addr, path string, body any, timeout time.Duration) (apiResponse, e
 
 // postSwitch asks the Swapr instance at addr to switch to account id.
 // Closing the Riot Client and a game can take a while.
-func postSwitch(addr, id string, closeGames bool) (apiResponse, error) {
-	return postAPI(addr, "/api/switch", map[string]any{"id": id, "closeGames": closeGames}, 3*time.Minute)
+func postSwitch(addr, id string, closeGames, anyway bool) (apiResponse, error) {
+	return postAPI(addr, "/api/switch", map[string]any{"id": id, "closeGames": closeGames, "anyway": anyway}, 3*time.Minute)
 }
 
 // postShow asks the Swapr instance at addr to bring its window to the front
@@ -85,7 +85,15 @@ func postShow(addr string) error {
 // Nothing is shown when the switch works: the Riot Client (or the game picked
 // in Swapr) opens.
 func jumpSwitch(addr, id string, ask func(text string) bool, tell func(text string, isErr bool)) {
-	r, err := postSwitch(addr, id, false)
+	anyway := false
+	r, err := postSwitch(addr, id, false, false)
+	if err == nil && r.Code == "elsewhere" {
+		if !ask(r.Error + L("\n\nChanger quand même ?", "\n\nSwitch anyway?")) {
+			return
+		}
+		anyway = true
+		r, err = postSwitch(addr, id, false, true)
+	}
 	if err == nil && r.Code == "games" {
 		q := fmt.Sprintf(L("%s est ouvert.\n\nIl faut le fermer pour changer de compte. Si tu es en pleine partie, tu seras compté comme ayant quitté la partie.\n\nLe fermer et continuer ?",
 			"%s is open.\n\nIt must be closed to switch accounts. If you're in a match, you'll be counted as having left it.\n\nClose it and continue?"),
@@ -93,7 +101,7 @@ func jumpSwitch(addr, id string, ask func(text string) bool, tell func(text stri
 		if !ask(q) {
 			return
 		}
-		r, err = postSwitch(addr, id, true)
+		r, err = postSwitch(addr, id, true, anyway)
 	}
 	switch {
 	case err != nil:

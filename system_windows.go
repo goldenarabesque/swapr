@@ -147,6 +147,11 @@ func (winSystem) LolProfile(lolDir string) (lolProfile, bool) {
 	return p, err == nil
 }
 
+func (winSystem) Presences(riotDir string) (map[string]Activity, bool) {
+	p, err := queryPresences(riotDir)
+	return p, err == nil
+}
+
 func (winSystem) OpenURL(url string) error { return openURL(url) }
 
 func (winSystem) GetSettings(riotDir, puuid string) ([]byte, error) {

@@ -79,6 +79,11 @@ func (u *UI) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, u.sw.Status())
 	}))
 	mux.HandleFunc("/api/switch", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		if !req.Anyway { // in use on another device: ask first (presence.go)
+			if err := u.sw.InUseElsewhere(req.ID); err != nil {
+				return Result{}, err
+			}
+		}
 		return u.sw.SwitchTo(req.ID, u.sw.LaunchOption(), req.CloseGames)
 	})))
 	mux.HandleFunc("/api/save", u.guard(true, u.op(func(req apiRequest) (Result, error) {
@@ -339,15 +344,17 @@ type apiRequest struct {
 	Startup     *bool    `json:"startup"`
 	Game        string   `json:"game"`   // "valorant" or "lol" (stats)
 	Region      string   `json:"region"` // League of Legends server
+	Anyway      bool     `json:"anyway"` // switch even if the account is in use elsewhere
 }
 
 type apiResponse struct {
-	OK      bool     `json:"ok"`
-	Message string   `json:"message,omitempty"`
-	Warning string   `json:"warning,omitempty"`
-	Error   string   `json:"error,omitempty"`
-	Code    string   `json:"code,omitempty"`
-	Games   []string `json:"games,omitempty"`
+	OK       bool      `json:"ok"`
+	Message  string    `json:"message,omitempty"`
+	Warning  string    `json:"warning,omitempty"`
+	Error    string    `json:"error,omitempty"`
+	Code     string    `json:"code,omitempty"`
+	Games    []string  `json:"games,omitempty"`
+	Activity *Activity `json:"activity,omitempty"` // code "elsewhere"
 }
 
 func (u *UI) op(f func(apiRequest) (Result, error)) http.HandlerFunc {
@@ -372,9 +379,12 @@ func (u *UI) op(f func(apiRequest) (Result, error)) http.HandlerFunc {
 		}()
 		defer u.changed()
 		var games *GamesRunningError
+		var away *ElsewhereError
 		switch {
 		case errors.As(err, &games):
 			writeJSON(w, http.StatusConflict, apiResponse{Error: err.Error(), Code: "games", Games: games.Games})
+		case errors.As(err, &away):
+			writeJSON(w, http.StatusConflict, apiResponse{Error: err.Error(), Code: "elsewhere", Activity: &away.Activity})
 		case err != nil:
 			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error(), Message: res.Message})
 		default:

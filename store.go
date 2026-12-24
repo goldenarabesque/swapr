@@ -40,6 +40,9 @@ type Account struct {
 	LolIcon     int    `json:"lolIcon,omitempty"`
 	LolTier     string `json:"lolTier,omitempty"`
 	LolDivision string `json:"lolDivision,omitempty"`
+
+	// The saved session no longer signs in (signedout.go): sign in again.
+	SignedOut bool `json:"signedOut,omitempty"`
 }
 
 type storeData struct {

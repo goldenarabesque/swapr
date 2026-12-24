@@ -54,6 +54,8 @@ type System interface {
 	ValorantProfile(riotDir, puuid string) (valProfile, bool)
 	// LolProfile reads the open League of Legends client (lolclient.go).
 	LolProfile(lolDir string) (lolProfile, bool)
+	// Presences: what the signed-in account and its friends are doing (presence.go).
+	Presences(riotDir string) (map[string]Activity, bool)
 	OpenURL(url string) error
 	// VALORANT settings of the signed-in account, through the Riot Client's
 	// local API (valsettings.go): a JSON object.
@@ -100,6 +102,15 @@ type Switcher struct {
 	profileKick  chan struct{} // "refresh now", from the window
 	profileLast  time.Time     // last refresh (guarded by profileMu)
 	profileMu    sync.Mutex
+
+	// What accounts are doing (presence.go), guarded by mu.
+	pres     map[string]Activity  // last read presence list, by player ID (nil: unknown)
+	presSelf string               // the account signed in when it was read
+	leftAt   map[string]time.Time // accounts just signed out on this PC
+
+	// Saved sessions that no longer sign in (signedout.go), guarded by mu.
+	signedOutSeen  map[string]time.Time
+	signedOutAfter time.Duration // 0: 8 s
 
 	// One-click update (selfupdate.go).
 	updatedTo string // this version replaced an older one: say it once
@@ -167,10 +178,11 @@ type SessionInfo struct {
 // AccountView: an account as the UI shows it.
 type AccountView struct {
 	Account
-	Avatar    string `json:"avatar,omitempty"`    // square player-card image
-	Banner    string `json:"banner,omitempty"`    // wide banner
-	LolAvatar string `json:"lolAvatar,omitempty"` // League of Legends profile icon
-	Tracker   bool   `json:"tracker,omitempty"`   // a tracker.gg profile can be opened
+	Avatar    string    `json:"avatar,omitempty"`    // square player-card image
+	Banner    string    `json:"banner,omitempty"`    // wide banner
+	LolAvatar string    `json:"lolAvatar,omitempty"` // League of Legends profile icon
+	Elsewhere *Activity `json:"elsewhere,omitempty"` // in use on another device (friends list)
+	Tracker   bool      `json:"tracker,omitempty"`   // a tracker.gg profile can be opened
 
 	SettingsPending string `json:"settingsPending,omitempty"` // "copy" or "restore", waiting for this account
 	SettingsFrom    string `json:"settingsFrom,omitempty"`    // name of the account whose settings are copied
@@ -193,6 +205,8 @@ type Status struct {
 	Installed map[string]bool `json:"installed"`
 	// Swapr was just updated to this version (said once).
 	UpdatedTo string `json:"updatedTo,omitempty"`
+	// What the signed-in account is doing (nil: unknown).
+	Activity *Activity `json:"activity,omitempty"`
 }
 
 func (s *Switcher) view(a Account) AccountView {
@@ -240,8 +254,8 @@ func (s *Switcher) Status() Status {
 	}
 	startup := s.StartupEnabled()
 	persisted := persistedOnDisk(s.riotDir)
-	if anyRunning(procs, "leagueclientux.exe") {
-		s.kickProfiles() // read the League client in the background
+	if running {
+		s.kickProfiles() // read the presence list (and the League client) in the background
 	}
 
 	s.mu.Lock()
@@ -272,13 +286,29 @@ func (s *Switcher) Status() Status {
 		st.CurrentID = a.ID
 		if has && a.PUUID == ident.PUUID {
 			s.maybeApplySettings(idx, anyRunning(procs, "valorant-win64-shipping.exe"))
+			if persisted && a.SignedOut { // signed in again: its session works
+				s.store.data.Accounts[idx].SignedOut = false
+				_ = s.store.save()
+			}
 		}
 	} else if st.Session.State == "" {
 		st.Session = SessionInfo{State: "none"}
 	}
+	s.checkSignedOut(running, has)
+	cur := ""
+	if has {
+		cur = ident.PUUID
+		if act, ok := s.pres[cur]; ok && s.presSelf == cur {
+			st.Activity = &act
+		}
+	}
 	st.Accounts = []AccountView{}
 	for _, a := range s.sortedAccounts() {
-		st.Accounts = append(st.Accounts, s.view(a))
+		v := s.view(a)
+		if running {
+			v.Elsewhere = s.elsewhere(a, cur)
+		}
+		st.Accounts = append(st.Accounts, v)
 	}
 	return st
 }
@@ -600,6 +630,7 @@ func (s *Switcher) SaveCurrent(name string, closeGames bool) (Result, error) {
 	}
 	if err == nil {
 		a.SavedAt = time.Now()
+		a.SignedOut = false
 		err = s.store.save()
 	}
 	if err != nil {
@@ -647,6 +678,9 @@ func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 	if err := clearSession(s.riotDir); err != nil {
 		_ = writeEntries(s.riotDir, snapshot)
 		return Result{}, fmt.Errorf(L("impossible d'effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
+	}
+	if has {
+		s.noteLeft(ident.PUUID)
 	}
 	s.step(L("Ouverture de l'écran de connexion…", "Opening the sign-in screen…"))
 	if err := s.launch(launchClient); err != nil {
@@ -696,6 +730,7 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 	if !hasLogin(targetEntries) {
 		// Saved while signed out (possible before 1.2.1 with recent Riot
 		// Clients): switching would only land on the sign-in screen.
+		s.markSignedOut(ti)
 		return Result{}, false, fmt.Errorf(L("La session enregistrée de « %s » n'est plus connectée.\n\nConnecte-toi à ce compte dans le Riot Client en cochant « Rester connecté », puis clique sur Mettre à jour dans Swapr.", "The saved session of “%s” is no longer signed in.\n\nSign in to this account in the Riot Client with “Stay signed in” checked, then click Update in Swapr."), target.Name)
 	}
 
@@ -739,6 +774,9 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 		}
 	}
 
+	if has {
+		s.noteLeft(ident.PUUID) // its presence may linger: not "in use elsewhere"
+	}
 	done := Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}
 	if target.SettingsJob != nil && launch != launchNothing {
 		return done, true, nil
@@ -884,6 +922,7 @@ func (s *Switcher) snapshotCurrent(ident riotIdentity, has bool) ([]entry, int, 
 			return nil, -1, fmt.Errorf(L("mise à jour de « %s » impossible : %w", "could not update “%s”: %w"), a.Name, err)
 		}
 		a.SavedAt = time.Now()
+		a.SignedOut = false
 		if a.PUUID == "" {
 			a.PUUID = puuid
 		}
