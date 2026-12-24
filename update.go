@@ -26,8 +26,9 @@ const (
 
 // UpdateInfo describes a published release of Swapr.
 type UpdateInfo struct {
-	Version string `json:"version"` // e.g. "v1.0.4"
-	URL     string `json:"url"`     // release page on github.com
+	Version string `json:"version"`         // e.g. "v1.0.4"
+	URL     string `json:"url"`             // release page on github.com
+	Notes   string `json:"notes,omitempty"` // what's new (the release notes, Markdown), shown in the window
 	// SHA-256 that GitHub shows for the release's Swapr.exe ("" if none),
 	// checked by the one-click update on top of SHA256SUMS.txt.
 	exeDigest string
@@ -53,6 +54,7 @@ var fetchLatestRelease = func() (UpdateInfo, error) {
 	var r struct {
 		TagName string `json:"tag_name"`
 		HTMLURL string `json:"html_url"`
+		Body    string `json:"body"`
 		Assets  []struct {
 			Name   string `json:"name"`
 			Digest string `json:"digest"`
@@ -65,6 +67,7 @@ var fetchLatestRelease = func() (UpdateInfo, error) {
 	if err != nil {
 		return info, err
 	}
+	info.Notes = releaseNotes(r.Body)
 	for _, a := range r.Assets {
 		if a.Name == "Swapr.exe" {
 			info.exeDigest = strings.ToLower(strings.TrimPrefix(a.Digest, "sha256:"))
@@ -185,4 +188,14 @@ func (s *Switcher) OpenUpdate() error {
 		return errors.New(L("aucune mise à jour disponible", "no update available"))
 	}
 	return s.sys.OpenURL(url)
+}
+
+// releaseNotes: the release notes to show in the window (at most 8000
+// characters; the window shows them as plain text, never as HTML).
+func releaseNotes(body string) string {
+	body = strings.TrimSpace(strings.ReplaceAll(body, "\r\n", "\n"))
+	if r := []rune(body); len(r) > 8000 {
+		body = string(r[:8000]) + "…"
+	}
+	return body
 }

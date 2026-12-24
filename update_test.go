@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -165,5 +166,15 @@ func TestUpdateEndpoints(t *testing.T) {
 	// Still protected like every other action.
 	if code, _ := postJSON(t, c, base, "/api/update-check", `{}`, map[string]string{"X-Swapr": ""}); code == http.StatusOK {
 		t.Fatal("update-check accepted without the custom header")
+	}
+}
+
+func TestNotesDeVersion(t *testing.T) {
+	if got := releaseNotes("  ## What's new\r\n\r\n- One\r\n- Two  "); got != "## What's new\n\n- One\n- Two" {
+		t.Fatalf("%q", got)
+	}
+	long := strings.Repeat("é", 9000)
+	if got := []rune(releaseNotes(long)); len(got) != 8001 || got[8000] != '…' {
+		t.Fatalf("notes trop longues : %d caractères", len(got))
 	}
 }

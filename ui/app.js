@@ -27,6 +27,8 @@ const TEXTS = {
     updateDownload: "Télécharger",
     updateInstall: "Installer",
     updateNews: "Nouveautés",
+    newsTitle: "Nouveautés de la %s",
+    seeOnGitHub: "Voir la page sur GitHub",
     updatingTitle: "Mise à jour de Swapr",
     updateRestarting: "Swapr redémarre avec la version %s…",
     updatedToast: "Swapr est à jour : version %s.",
@@ -182,6 +184,8 @@ const TEXTS = {
     updateDownload: "Download",
     updateInstall: "Install",
     updateNews: "What’s new",
+    newsTitle: "What’s new in %s",
+    seeOnGitHub: "See the page on GitHub",
     updatingTitle: "Updating Swapr",
     updateRestarting: "Swapr is restarting with version %s…",
     updatedToast: "Swapr was updated to %s.",
@@ -983,7 +987,7 @@ function renderUpdate() {
   el.replaceChildren(
     h("span.update-dot", {}, icon("refresh")),
     h("span.update-text", { text: t("updateAvailable", u.version) }),
-    h("button.update-news", { type: "button", onclick: openUpdate }, t("updateNews")),
+    h("button.update-news", { type: "button", onclick: openNews }, t("updateNews")),
     h("button.btn.small.primary", { type: "button", onclick: installUpdate }, t("updateInstall")),
     h("button.update-close", { type: "button", title: t("updateDismiss"), "aria-label": t("updateDismiss"),
       onclick: () => { updateDismissed = u.version; renderUpdate(); } }, icon("x")));
@@ -992,6 +996,47 @@ function renderUpdate() {
 
 async function openUpdate() {
   try { await api("/api/open-update", {}); } catch (e) { toast(e.message, "err"); }
+}
+
+// Release notes (Markdown from GitHub) as plain elements: headings, lists,
+// bold, code. Built from text nodes only, so nothing in them can run as HTML.
+function inlineMd(text) {
+  const out = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\([^)]*\)/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] != null) out.push(h("b", { text: m[1] }));
+    else if (m[2] != null) out.push(h("code", { text: m[2] }));
+    else out.push(m[3]); // a link: its text only
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+function notesNode(md) {
+  const box = h("div.notes");
+  let list = null;
+  for (const raw of md.split("\n")) {
+    const line = raw.trim();
+    const head = line.match(/^#{1,6}\s+(.*)$/);
+    const item = line.match(/^[-*]\s+(.*)$/);
+    if (!line) list = null;
+    else if (head) { list = null; box.append(h("h4", {}, inlineMd(head[1]))); }
+    else if (item) { if (!list) box.append(list = h("ul")); list.append(h("li", {}, inlineMd(item[1]))); }
+    else { list = null; box.append(h("p", {}, inlineMd(line))); }
+  }
+  return box;
+}
+
+// "What's new": the new version's notes, right here (the GitHub page if
+// there are none), with Install.
+async function openNews() {
+  const u = state && state.update;
+  if (!u) return;
+  if (!u.notes) return openUpdate();
+  const node = h("div", {}, notesNode(u.notes), h("button.linkish", { type: "button", onclick: openUpdate }, t("seeOnGitHub")));
+  if (await dialog({ ic: "info", title: t("newsTitle", u.version), node, confirm: t("updateInstall"), cancel: t("close") })) installUpdate();
 }
 
 // One click: Swapr downloads the new version, checks its SHA-256 and
@@ -1029,7 +1074,7 @@ function updateStatus(el, kind, text) {
   el.className = "upd-status " + kind;
   const dot = h("span.upd-status-dot", {}, icon(kind === "ok" ? "check" : kind === "new" ? "refresh" : "alert"));
   const parts = [dot, h("span.upd-status-text", { text })];
-  if (kind === "new") parts.push(h("button.btn.small.primary", { type: "button", onclick: installUpdate }, t("updateInstall")));
+  if (kind === "new") parts.push(h("button.update-news", { type: "button", onclick: openNews }, t("updateNews")), h("button.btn.small.primary", { type: "button", onclick: installUpdate }, t("updateInstall")));
   el.replaceChildren(...parts);
   el.hidden = false;
 }

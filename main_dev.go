@@ -278,7 +278,9 @@ func main() {
 	fetchLatestRelease = func() (UpdateInfo, error) {
 		time.Sleep(600 * time.Millisecond)
 		if os.Getenv("DEV_UPDATE") == "1" {
-			return checkRelease("v1.0.4", releasesPage+"tag/v1.0.4")
+			info, err := checkRelease("v1.0.4", releasesPage+"tag/v1.0.4")
+			info.Notes = releaseNotes("## What's new\r\n\r\n- **See who is on which account.** The active session shows what the signed-in account is doing: in the menus, in queue, agent select, in a match.\r\n- **In use elsewhere.** If your saved accounts are friends with the one signed in, a card shows \"In a match elsewhere\" when someone uses that account on another device, and Swapr asks before switching to it.\r\n- **Sign in again, before it fails.** An account whose saved session no longer signs in shows `Sign in again`, and its button walks you through it. See [the docs](https://example.com).")
+			return info, err
 		}
 		return checkRelease(version, releasesPage+"tag/"+version)
 	}
