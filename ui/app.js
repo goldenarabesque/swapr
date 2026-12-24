@@ -567,6 +567,8 @@ async function load() {
 
 function render() {
   if (!state) return;
+  // The version, for whoever looks for it: over the logo.
+  if (state.version) $(".brand").title = "Swapr " + state.version;
   renderUpdate();
   renderHero();
   renderAccounts();
@@ -1185,7 +1187,8 @@ let settingsOpen = false;
 async function showSettings() {
   if (settingsOpen) return;
   settingsOpen = true;
-  const node = h("div.settings", {}, windowsSection(), updateSection(), bugSection());
+  const node = h("div.settings", {}, windowsSection(), updateSection(), bugSection(),
+    state && state.version ? h("p.version-tag", { text: "Swapr " + state.version }) : null);
   await dialog({ ic: "gear", title: t("settingsTitle"), node, confirm: t("close"), alert: true });
   settingsOpen = false;
 }
