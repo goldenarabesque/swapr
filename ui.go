@@ -112,7 +112,7 @@ func (u *UI) Handler() http.Handler {
 		return Result{}, u.sw.CancelSettings(req.ID)
 	})))
 	mux.HandleFunc("/api/settings", u.guard(true, u.op(func(req apiRequest) (Result, error) {
-		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil && req.Startup == nil {
+		if req.Launch == nil && req.UpdateCheck == nil && req.StartMenu == nil && req.Startup == nil && req.CloseQuits == nil {
 			return Result{}, errors.New(L("réglage manquant", "missing setting"))
 		}
 		if req.Launch != nil {
@@ -135,6 +135,11 @@ func (u *UI) Handler() http.Handler {
 		}
 		if req.Startup != nil {
 			if err := u.sw.SetStartup(*req.Startup); err != nil {
+				return Result{}, err
+			}
+		}
+		if req.CloseQuits != nil {
+			if err := u.sw.SetCloseQuits(*req.CloseQuits); err != nil {
 				return Result{}, err
 			}
 		}
@@ -342,6 +347,7 @@ type apiRequest struct {
 	UpdateCheck *bool    `json:"updateCheck"`
 	StartMenu   *bool    `json:"startMenu"`
 	Startup     *bool    `json:"startup"`
+	CloseQuits  *bool    `json:"closeQuits"`
 	Game        string   `json:"game"`   // "valorant" or "lol" (stats)
 	Region      string   `json:"region"` // League of Legends server
 	Anyway      bool     `json:"anyway"` // switch even if the account is in use elsewhere
@@ -490,6 +496,12 @@ func (u *UI) WaitOpened(timeout time.Duration) bool {
 
 // WatchClosed calls f each time the last open window closes (nothing
 // connected for grace). It never returns: run it in its own goroutine.
+// WaitIdle waits until no operation (a switch, say) is running.
+func (u *UI) WaitIdle() {
+	u.opMutex.Lock()
+	u.opMutex.Unlock() //nolint:staticcheck // only waiting for it to be free
+}
+
 func (u *UI) WatchClosed(grace time.Duration, f func()) {
 	open := false
 	var zeroSince time.Time

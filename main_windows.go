@@ -211,8 +211,18 @@ func main() {
 				}
 			}()
 		}
-		// The first time the window closes, say that Swapr is still there.
+		// When the window closes: quit, if that's the choice in Settings;
+		// otherwise, the first time, say that Swapr is still there.
 		go ui.WatchClosed(4*time.Second, func() {
+			if sw.CloseQuits() {
+				go func() {
+					ui.WaitIdle()          // a switch in progress finishes first
+					if ui.Windows() == 0 { // not opened again meanwhile
+						tr.quit()
+					}
+				}()
+				return
+			}
 			if sw.TakeTrayHint() {
 				tr.showHint()
 			}

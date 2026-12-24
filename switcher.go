@@ -201,6 +201,7 @@ type Status struct {
 	Update        *UpdateInfo   `json:"update,omitempty"`
 	StartMenu     bool          `json:"startMenu"`
 	Startup       bool          `json:"startup"`
+	CloseQuits    bool          `json:"closeQuits"` // closing the window quits Swapr
 	// Games installed on this PC ("valorant", "league"), for "Open after switching".
 	Installed map[string]bool `json:"installed"`
 	// Swapr was just updated to this version (said once).
@@ -260,7 +261,7 @@ func (s *Switcher) Status() Status {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup, UpdatedTo: s.updatedTo}
+	st := Status{Launch: s.launchOption(), ClientRunning: running, Lang: appLang, Version: version, UpdateCheck: s.store.data.UpdateCheck, Update: s.update, StartMenu: !s.store.data.NoStartMenu, Startup: startup, UpdatedTo: s.updatedTo, CloseQuits: s.store.data.CloseQuits}
 	s.updatedTo = ""
 	st.Installed = map[string]bool{"valorant": gameInstalled(s.programData, "valorant"), "league": gameInstalled(s.programData, "league_of_legends")}
 	idx := -1

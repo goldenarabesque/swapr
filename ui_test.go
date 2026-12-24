@@ -224,3 +224,26 @@ func TestFermetureDeLaFenetre(t *testing.T) {
 		t.Fatal("WaitClosed n'a pas détecté la fermeture")
 	}
 }
+
+func TestFermerLaFenetreQuitteSwapr(t *testing.T) {
+	e, _, base, c := startUI(t)
+	resp, err := c.Get(base + "/auth?t=jeton-secret")
+	must(t, err)
+	resp.Body.Close()
+	if e.sw.CloseQuits() || e.sw.Status().CloseQuits {
+		t.Fatal("par défaut, fermer la fenêtre laisse Swapr près de l'horloge")
+	}
+	if code, r := postJSON(t, c, base, "/api/settings", `{"closeQuits":true}`, nil); code != 200 {
+		t.Fatalf("réglage : %d %+v", code, r)
+	}
+	if !e.sw.CloseQuits() || !e.sw.Status().CloseQuits || !e.sw.store.data.CloseQuits {
+		t.Fatal("le choix doit être enregistré")
+	}
+	if e.sw.TakeTrayHint() {
+		t.Fatal("pas de notification « toujours là » si fermer quitte Swapr")
+	}
+	postJSON(t, c, base, "/api/settings", `{"closeQuits":false}`, nil)
+	if e.sw.CloseQuits() || !e.sw.TakeTrayHint() || e.sw.TakeTrayHint() {
+		t.Fatal("de retour près de l'horloge : la notification s'affiche une fois")
+	}
+}

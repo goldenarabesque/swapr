@@ -59,6 +59,8 @@ type storeData struct {
 	TrayHintShown bool `json:"trayHintShown,omitempty"`
 	// The version that last ran, to say "Swapr was updated" once.
 	LastVersion string `json:"lastVersion,omitempty"`
+	// Closing the window quits Swapr instead of leaving it next to the clock.
+	CloseQuits bool `json:"closeQuits,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.

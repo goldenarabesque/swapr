@@ -122,12 +122,29 @@ func truncateUTF16(s string, n int) string {
 	return s
 }
 
+// CloseQuits: closing the window quits Swapr ("When I close the window" in
+// Settings) instead of leaving it next to the clock.
+func (s *Switcher) CloseQuits() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.store.data.CloseQuits
+}
+
+// SetCloseQuits saves that choice.
+func (s *Switcher) SetCloseQuits(on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.store.data.CloseQuits = on
+	return s.store.save()
+}
+
 // TakeTrayHint reports whether the "Swapr is still near the clock" notice
-// is due, and records it: it is shown once, the first time the window closes.
+// is due, and records it: it is shown once, the first time the window closes
+// (never when closing the window quits Swapr).
 func (s *Switcher) TakeTrayHint() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.store.data.TrayHintShown {
+	if s.store.data.TrayHintShown || s.store.data.CloseQuits {
 		return false
 	}
 	s.store.data.TrayHintShown = true
