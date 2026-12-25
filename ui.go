@@ -95,6 +95,9 @@ func (u *UI) Handler() http.Handler {
 	mux.HandleFunc("/api/rename", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.Rename(req.ID, req.Name)
 	})))
+	mux.HandleFunc("/api/reorder", u.guard(true, u.op(func(req apiRequest) (Result, error) {
+		return Result{}, u.sw.Reorder(req.IDs)
+	})))
 	mux.HandleFunc("/api/lol-region", u.guard(true, u.op(func(req apiRequest) (Result, error) {
 		return Result{}, u.sw.SetLolRegion(req.ID, req.Region)
 	})))

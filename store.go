@@ -61,6 +61,9 @@ type storeData struct {
 	LastVersion string `json:"lastVersion,omitempty"`
 	// Closing the window quits Swapr instead of leaving it next to the clock.
 	CloseQuits bool `json:"closeQuits,omitempty"`
+	// The user put the accounts in their own order (dragged in the list):
+	// Accounts is kept in that order instead of sorting it by name.
+	ManualOrder bool `json:"manualOrder,omitempty"`
 }
 
 // Cipher encrypts sessions. On Windows: DPAPI, tied to your Windows session.

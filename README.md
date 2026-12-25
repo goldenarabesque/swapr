@@ -24,6 +24,7 @@
 <img src="docs/banners/features.png" alt="Features" width="100%">
 
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
+- **Your accounts, your order, your keyboard**: drag the **⠿** handle on the left of a card to reorder your accounts (or focus it and use ↑ ↓). Hold **Ctrl** to see each account's number, and press **Ctrl+1** to **Ctrl+9** to switch without the mouse. The tray menu and the taskbar list follow the same order.
 - **See who is on which account**: the active session shows what the signed-in account is doing (in the menus, in queue, agent select, in a match). If your saved accounts are friends with the one signed in, a card shows **In a match elsewhere** or **Online elsewhere** when someone uses that account on another device, and Swapr asks before switching to it, so that person isn't signed out. Riot only shows the state of friends: add your accounts as friends of each other.
 - **Sign in again, before it fails**: an account whose saved session no longer signs in (after "Sign out" in the Riot Client, say) shows **Sign in again**, and its button walks you through it.
 - **Cards that stay up to date, VALORANT and LoL**: while VALORANT or the League of Legends client is open, Swapr reads the signed-in account's rank and level (and its player card or League profile icon) every 30 seconds and updates its card, no click needed. Pick **LoL** in "Open after switching" and the cards show League rank, level and icon.

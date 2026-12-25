@@ -10,7 +10,7 @@ const TEXTS = {
     close: "Fermer",
     myAccounts: "Mes comptes",
     add: "Ajouter",
-    launchLabel: "Ouvrir après le changement",
+    launchLabel: "Après le changement, ouvrir",
     launchClient: "Client", launchClientTitle: "Ouvrir le Riot Client",
     launchValorantTitle: "Ouvrir VALORANT",
     launchLeagueTitle: "Ouvrir League of Legends",
@@ -59,8 +59,10 @@ const TEXTS = {
     unknownRiotId: "Riot ID inconnu",
     savedTag: "Enregistré",
     savedAgo: "Sauvegardé ",
-    update: "Mettre à jour",
-    updateTitle: "Mettre à jour la session enregistrée",
+    update: "Sauvegarder",
+    updateTitle: "Sauvegarder à nouveau la session de ce compte",
+    moveAccount: "Déplacer %s",
+    dragHint: "Glisse pour changer l’ordre (ou flèches ↑ ↓)",
     unrecognized: "Compte non reconnu",
     notSavedYet: "Pas encore enregistré",
     newTag: "Nouveau",
@@ -116,7 +118,7 @@ const TEXTS = {
     deleteTitle: "Supprimer « %s » ?",
     deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
     deleted: "« %s » supprimé.",
-    helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte (ou double-clic)."]],
+    helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte, un double-clic, ou Ctrl+1 à 9."], ["Pour changer l’ordre : fais glisser la poignée ", "⠿", " à gauche d’une carte."]],
     helpNote: "Les sessions sont chiffrées avec ta session Windows et une copie de sécurité est faite avant chaque changement. Aucun mot de passe n'est stocké.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr lit sur ton PC le rang et le niveau du compte connecté (et sa carte de joueur ou son icône LoL), et met sa carte à jour tout seul toutes les 30 secondes. L'image de la carte VALORANT vient de valorant-api.com ; l'icône LoL vient du client LoL lui-même. Choisis LoL dans « Ouvrir après le changement » pour voir les infos LoL sur les cartes. Swapr montre aussi ce que fait le compte connecté (menu, file, partie) et, si tes comptes sont amis entre eux, quand l'un d'eux est utilisé sur un autre appareil : il te prévient avant de changer, pour ne pas déconnecter la personne.\n\nPour copier tes réglages VALORANT (viseurs, touches, sensibilité) vers tes autres comptes : menu ⋯ du compte connecté, « Copier les réglages VALORANT ».",
     helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
     disclaimer: "Swapr n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
@@ -169,7 +171,7 @@ const TEXTS = {
     close: "Close",
     myAccounts: "My accounts",
     add: "Add",
-    launchLabel: "Open after switching",
+    launchLabel: "After switching, open",
     launchClient: "Client", launchClientTitle: "Open the Riot Client",
     launchValorantTitle: "Open VALORANT",
     launchLeagueTitle: "Open League of Legends",
@@ -218,8 +220,10 @@ const TEXTS = {
     unknownRiotId: "Unknown Riot ID",
     savedTag: "Saved",
     savedAgo: "Saved ",
-    update: "Update",
-    updateTitle: "Update the saved session",
+    update: "Save",
+    updateTitle: "Save this account’s session again",
+    moveAccount: "Move %s",
+    dragHint: "Drag to reorder (or ↑ ↓ arrow keys)",
     unrecognized: "Unrecognized account",
     notSavedYet: "Not saved yet",
     newTag: "New",
@@ -275,7 +279,7 @@ const TEXTS = {
     deleteTitle: "Delete “%s”?",
     deleteBody: "Its saved session will be erased. To add it back, you'll need to sign in to it again.",
     deleted: "“%s” deleted.",
-    helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card (or double-click it)."]],
+    helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account's card, a double-click, or Ctrl+1 to 9."], ["To reorder: drag the ", "⠿", " handle on the left of a card."]],
     helpNote: "Sessions are encrypted with your Windows session and a backup is made before every switch. No password is ever stored.\n\nWhile VALORANT or the League client is open, Swapr reads the signed-in account's rank and level (and its player card or League icon) on your PC, and updates its card by itself every 30 seconds. The VALORANT card image comes from valorant-api.com; the League icon comes from the League client itself. Pick LoL in “Open after switching” to see League info on the cards. Swapr also shows what the signed-in account is doing (menus, queue, match) and, if your accounts are friends with each other, when one of them is in use on another device: it asks before switching, so that person isn't signed out.\n\nTo copy your VALORANT settings (crosshairs, keybinds, sensitivity) to your other accounts: ⋯ menu of the signed-in account, “Copy VALORANT settings”.",
     helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
     disclaimer: "Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
@@ -388,6 +392,7 @@ const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   dots: '<circle cx="5" cy="12" r="1.7" class="fill"/><circle cx="12" cy="12" r="1.7" class="fill"/><circle cx="19" cy="12" r="1.7" class="fill"/>',
   check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  grip: '<circle cx="9" cy="6" r="1.6" class="fill"/><circle cx="15" cy="6" r="1.6" class="fill"/><circle cx="9" cy="12" r="1.6" class="fill"/><circle cx="15" cy="12" r="1.6" class="fill"/><circle cx="9" cy="18" r="1.6" class="fill"/><circle cx="15" cy="18" r="1.6" class="fill"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
@@ -553,6 +558,7 @@ let state = null;
 let busy = false;
 
 async function load() {
+  if (dragging) { reloadAfterDrag = true; return; } // don't rebuild the list under the pointer
   try {
     state = await api("/api/state");
     if (state.lang && state.lang !== lang && TEXTS[state.lang]) {
@@ -627,9 +633,18 @@ function renderHero() {
 
 // ---------- Liste des comptes ----------
 
+// The cards rise in only the first time: a refresh in the background or a
+// reorder rebuilds the list without replaying it.
+let accountsShown = false;
+
 function renderAccounts() {
   const list = $("#accounts");
+  // Keep the keyboard focus on the same card's control across a rebuild.
+  const was = document.activeElement;
+  const focusCard = list.contains(was) ? was.closest(".card")?.dataset.id : null;
+  const focusSel = focusCard ? [...was.classList].map((c) => "." + CSS.escape(c)).join("") : "";
   list.replaceChildren();
+  list.classList.toggle("still", accountsShown);
   $("#count").textContent = String(state.accounts.length);
   $("#add-btn").hidden = state.accounts.length === 0;
 
@@ -637,8 +652,12 @@ function renderAccounts() {
     list.append(h("li", {}, emptyState()));
     return;
   }
+  accountsShown = true;
   const verb = state.launch === 3 ? t("switchVerb") : t("play");
+  const movable = state.accounts.length > 1;
   state.accounts.forEach((a, i) => {
+    const key = i < 9 ? String(i + 1) : "";
+    const shortcut = key ? ` (Ctrl+${key})` : "";
     const current = a.id === state.currentId;
     const pb = profileBits(a);
     const metaBits = [a.riotId || t("unknownRiotId")];
@@ -646,22 +665,150 @@ function renderAccounts() {
     const status = current ? null : cardStatus(a);
     const meta = h("div.card-meta", {}, metaBits.join("  ·  "), status ? h("i", { text: "  ·  " }) : h("i", { text: "  ·  " + ago(a.savedAt) }), status);
     list.append(h("li.card" + (current ? ".current" : ""), {
+      "data-id": a.id,
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
       ondblclick: (e) => { if (!current && !e.target.closest("button")) (a.signedOut ? relogin(a) : switchTo(a)); },
     },
       cardArt("div.row-art", a.name, a.banner, true),
-      h("div.card-info", {}, h("div.card-title", {}, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
+      movable ? h("button.grip", { type: "button", "aria-label": t("moveAccount", a.name), title: t("dragHint"), onpointerdown: startDrag, onkeydown: gripKey }, icon("grip")) : null,
+      h("div.card-info", {}, h("div.card-title", {}, key ? h("kbd.key", { text: key, "aria-hidden": "true" }) : null, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
       h("div.card-actions", {},
         current
-          ? h("span.tag.ok", {}, t("current"))
+          ? h("span.tag.ok", {}, icon("check"), t("current"))
           : a.signedOut
-            ? h("button.play.relog", { onclick: () => relogin(a), title: t("signedOutHint") }, t("relogin"), icon("arrow"))
-            : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) }, verb, icon("arrow")),
+            ? h("button.play.relog", { onclick: () => relogin(a), title: t("signedOutHint") + shortcut }, t("relogin"), icon("arrow"))
+            : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) + shortcut }, verb, icon("arrow")),
         a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a, statsGame()), title: statsTitle(a), "aria-label": statsTitle(a) }, icon("stats")) : null,
         h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
   });
   list.append(h("li", {}, h("button.add-card", { onclick: addAccount }, icon("plus"), t("addAccount"))));
+  if (focusCard) {
+    const card = list.querySelector(`.card[data-id="${CSS.escape(focusCard)}"]`);
+    (focusSel && card?.querySelector(focusSel) || card?.querySelector("button"))?.focus();
+  }
 }
+
+// ---------- Reorder (drag the ⠿ handle, or ↑ ↓ on it) ----------
+
+let dragging = false;
+let reloadAfterDrag = false;
+
+function startDrag(e) {
+  if (e.button !== 0 || busy || !state || state.accounts.length < 2) return;
+  e.preventDefault();
+  const grip = e.currentTarget;
+  const li = grip.closest(".card");
+  const list = $("#accounts");
+  const cards = [...list.querySelectorAll(".card")];
+  const from = cards.indexOf(li);
+  if (from < 0) return;
+  // Positions inside the list, so scrolling while dragging doesn't matter.
+  const tops = cards.map((c) => c.offsetTop);
+  const heights = cards.map((c) => c.offsetHeight);
+  const gap = parseFloat(getComputedStyle(list).rowGap) || 8;
+  const shift = heights[from] + gap;
+  const minDy = tops[0] - tops[from];
+  const maxDy = tops[cards.length - 1] + heights[cards.length - 1] - (tops[from] + heights[from]);
+  const pointerY = (ev) => ev.clientY - list.getBoundingClientRect().top;
+  const startY = pointerY(e);
+  let to = from;
+  let dy = 0;
+
+  dragging = true;
+  grip.setPointerCapture(e.pointerId);
+  list.classList.add("still", "sorting"); // a finished rise animation would hold transform at none
+  li.classList.add("dragging");
+  closeMenu();
+
+  const move = (ev) => {
+    dy = Math.max(minDy, Math.min(maxDy, pointerY(ev) - startY));
+    li.style.transform = `translateY(${dy}px)`;
+    const mid = tops[from] + heights[from] / 2 + dy;
+    to = 0;
+    cards.forEach((c, i) => { if (i !== from && tops[i] + heights[i] / 2 < mid) to++; });
+    cards.forEach((c, i) => {
+      if (i === from) return;
+      let off = 0;
+      if (from < to && i > from && i <= to) off = -shift;
+      if (from > to && i >= to && i < from) off = shift;
+      c.style.transform = off ? `translateY(${off}px)` : "";
+    });
+  };
+  const end = () => {
+    grip.removeEventListener("pointermove", move);
+    grip.removeEventListener("pointerup", end);
+    grip.removeEventListener("pointercancel", end);
+    const droppedAt = li.getBoundingClientRect().top;
+    list.classList.remove("sorting");
+    li.classList.remove("dragging");
+    for (const c of cards) c.style.transform = "";
+    dragging = false;
+    if (to !== from) moveAccount(li.dataset.id, to, { droppedAt });
+    else if (reloadAfterDrag) { reloadAfterDrag = false; load(); }
+  };
+  grip.addEventListener("pointermove", move);
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+}
+
+function gripKey(e) {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  e.preventDefault();
+  if (busy || !state) return;
+  const id = e.currentTarget.closest(".card").dataset.id;
+  const i = state.accounts.findIndex((a) => a.id === id);
+  const to = i + (e.key === "ArrowUp" ? -1 : 1);
+  if (i < 0 || to < 0 || to >= state.accounts.length) return;
+  moveAccount(id, to, { focus: true });
+}
+
+// Puts the account at place `to`, shows it right away, then saves the order.
+async function moveAccount(id, to, { droppedAt, focus } = {}) {
+  const ids = state.accounts.map((a) => a.id);
+  const from = ids.indexOf(id);
+  if (from < 0 || from === to) return;
+  ids.splice(to, 0, ids.splice(from, 1)[0]);
+  state.accounts = ids.map((x) => state.accounts.find((a) => a.id === x));
+  renderAccounts();
+  const li = $("#accounts").querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (li && droppedAt !== undefined) { // glide from where it was dropped
+    li.animate([{ transform: `translateY(${droppedAt - li.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(.2,.7,.2,1)" });
+  }
+  if (li && focus) li.querySelector(".grip")?.focus();
+  try {
+    await api("/api/reorder", { ids });
+  } catch (err) {
+    toast(err.message, "err");
+    await load();
+  }
+  if (reloadAfterDrag) { reloadAfterDrag = false; load(); }
+}
+
+// ---------- Ctrl+1…9: switch from the keyboard ----------
+
+// The numbers show only while Ctrl is held a moment (not on every Ctrl+C).
+let ctrlTimer = 0;
+function hideKeys() {
+  clearTimeout(ctrlTimer);
+  document.body.classList.remove("ctrl-held");
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Control") {
+    if (!e.repeat) { clearTimeout(ctrlTimer); ctrlTimer = setTimeout(() => document.body.classList.add("ctrl-held"), 350); }
+    return;
+  }
+  hideKeys();
+  if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); // e.code: the same keys in AZERTY
+  if (!n) return;
+  e.preventDefault();
+  if (!state || busy || dragging || openedMenu || !$("#modal-root").hidden) return;
+  const a = state.accounts[Number(n[1]) - 1];
+  if (!a || a.id === state.currentId) return;
+  a.signedOut ? relogin(a) : switchTo(a);
+});
+document.addEventListener("keyup", (e) => { if (e.key === "Control") hideKeys(); });
+window.addEventListener("blur", hideKeys);
 
 function emptyState() {
   const art = document.createElementNS("http://www.w3.org/2000/svg", "svg");

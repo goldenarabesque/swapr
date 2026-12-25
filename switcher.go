@@ -156,10 +156,43 @@ func (s *Switcher) step(msg string) {
 
 // ---------- Reads (for the UI) ----------
 
+// sortedAccounts: by name, until the user puts them in their own order.
 func (s *Switcher) sortedAccounts() []Account {
 	out := append([]Account(nil), s.store.data.Accounts...)
+	if s.store.data.ManualOrder {
+		return out // new accounts were added at the end
+	}
 	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 	return out
+}
+
+// Reorder puts the accounts in the order the user dragged them to. ids must
+// list every account once: anything else means the list changed meanwhile.
+func (s *Switcher) Reorder(ids []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old := s.store.data.Accounts
+	changed := errors.New(L("La liste des comptes a changé : réessaie.", "The account list changed: try again."))
+	if len(ids) != len(old) {
+		return changed
+	}
+	out := make([]Account, 0, len(old))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		i := s.store.indexByID(id)
+		if i < 0 || seen[id] {
+			return changed
+		}
+		seen[id] = true
+		out = append(out, old[i])
+	}
+	wasManual := s.store.data.ManualOrder
+	s.store.data.Accounts, s.store.data.ManualOrder = out, true
+	if err := s.store.save(); err != nil {
+		s.store.data.Accounts, s.store.data.ManualOrder = old, wasManual
+		return err
+	}
+	return nil
 }
 
 func (s *Switcher) Accounts() []Account {
