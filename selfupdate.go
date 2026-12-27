@@ -96,15 +96,15 @@ func sumFor(sums []byte, name string) (string, bool) {
 // verifyUpdate checks the downloaded program against the published digests.
 func verifyUpdate(data []byte, want, digest string) error {
 	if len(data) < 1<<20 || !strings.HasPrefix(string(data[:2]), "MZ") {
-		return errors.New(L("le fichier téléchargé n'est pas un programme Windows", "the downloaded file is not a Windows program"))
+		return errors.New(L("le fichier téléchargé n’est pas un programme Windows", "the downloaded file is not a Windows program"))
 	}
 	sum := sha256.Sum256(data)
 	got := hex.EncodeToString(sum[:])
 	if got != want {
-		return errors.New(L("l'empreinte SHA-256 ne correspond pas à SHA256SUMS.txt", "the SHA-256 does not match SHA256SUMS.txt"))
+		return errors.New(L("l’empreinte SHA-256 ne correspond pas à SHA256SUMS.txt", "the SHA-256 does not match SHA256SUMS.txt"))
 	}
 	if digest != "" && got != digest {
-		return errors.New(L("l'empreinte SHA-256 ne correspond pas à celle affichée par GitHub", "the SHA-256 does not match the one GitHub shows"))
+		return errors.New(L("l’empreinte SHA-256 ne correspond pas à celle affichée par GitHub", "the SHA-256 does not match the one GitHub shows"))
 	}
 	return nil
 }
@@ -210,7 +210,7 @@ func (s *Switcher) InstallUpdate() (string, error) {
 	if err != nil {
 		return "", failed(err)
 	}
-	s.step(L("Vérification de l'empreinte SHA-256…", "Checking the SHA-256…"))
+	s.step(L("Vérification de l’empreinte SHA-256…", "Checking the SHA-256…"))
 	if err := verifyUpdate(data, want, u.exeDigest); err != nil {
 		return "", fmt.Errorf(L("Mise à jour annulée : %v.", "Update cancelled: %v."), err)
 	}
@@ -229,7 +229,7 @@ type UpdateFolderError struct{ Dir string }
 
 func (e *UpdateFolderError) Error() string {
 	return fmt.Sprintf(L("Swapr ne peut pas se remplacer dans ce dossier (%s). Télécharge la nouvelle version depuis sa page.",
-		"Swapr can't replace itself in this folder (%s). Download the new version from its page."), e.Dir)
+		"Swapr can’t replace itself in this folder (%s). Download the new version from its page."), e.Dir)
 }
 
 // updatedFlag: the command line of the new Swapr.exe after an update.

@@ -38,7 +38,7 @@ var errFromTemp = fromTempError{}
 type fromTempError struct{}
 
 func (fromTempError) Error() string {
-	return L("Swapr tourne depuis un dossier temporaire (ouvert directement dans le .zip ?). Extrais-le dans un dossier, puis relance-le pour l'ajouter au menu Démarrer.",
+	return L("Swapr tourne depuis un dossier temporaire (ouvert directement dans le .zip ?). Extrais-le dans un dossier, puis relance-le pour l’ajouter au menu Démarrer.",
 		"Swapr is running from a temporary folder (opened straight from the .zip?). Extract it to a folder and start it again to add it to the Start menu.")
 }
 

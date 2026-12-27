@@ -204,11 +204,11 @@ type ElsewhereError struct {
 
 func (e *ElsewhereError) Error() string {
 	if e.Activity.playing() {
-		return fmt.Sprintf(L("« %s » est en partie ailleurs : quelqu'un joue sur ce compte en ce moment, sur un autre appareil. Si tu changes, il sera déconnecté.",
-			"“%s” is in a match elsewhere: someone is playing on this account right now, on another device. If you switch, they will be signed out."), e.Name)
+		return fmt.Sprintf(L("Quelqu’un joue sur « %s » en ce moment, sur un autre appareil. Si tu changes, il sera déconnecté.",
+			"Someone is playing on “%s” right now, on another device. If you switch, they will be signed out."), e.Name)
 	}
-	return fmt.Sprintf(L("« %s » est en ligne ailleurs : quelqu'un utilise ce compte en ce moment, sur un autre appareil. Si tu changes, il sera déconnecté.",
-		"“%s” is online elsewhere: someone is using this account right now, on another device. If you switch, they will be signed out."), e.Name)
+	return fmt.Sprintf(L("Quelqu’un utilise « %s » en ce moment, sur un autre appareil. Si tu changes, il sera déconnecté.",
+		"Someone is using “%s” right now, on another device. If you switch, they will be signed out."), e.Name)
 }
 
 // InUseElsewhere returns an ElsewhereError if the account is in use on

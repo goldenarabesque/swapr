@@ -190,7 +190,7 @@ func main() {
 
 	case trayErr != nil:
 		if err := windows.open(); err != nil {
-			messageBox(L("Impossible d'ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
+			messageBox(L("Impossible d’ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
 			return
 		}
 		if !ui.WaitClosed(90*time.Second, 4*time.Second) {
@@ -203,7 +203,7 @@ func main() {
 			go jumpSwitch(url, jumpID, askYesNo, tellBox)
 		} else {
 			if err := windows.open(); err != nil {
-				messageBox(L("Impossible d'ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
+				messageBox(L("Impossible d’ouvrir la fenêtre de Swapr : ", "Could not open the Swapr window: ")+err.Error(), mbIconError)
 			}
 			go func() {
 				if !ui.WaitOpened(90 * time.Second) {
@@ -238,7 +238,7 @@ func main() {
 }
 
 func windowMissing() string {
-	return L("La fenêtre de Swapr ne s'est pas ouverte.\n\nVérifie que Microsoft Edge est installé, puis relance l'appli.",
+	return L("La fenêtre de Swapr ne s’est pas ouverte.\n\nVérifie que Microsoft Edge est installé, puis relance l’appli.",
 		"The Swapr window did not open.\n\nCheck that Microsoft Edge is installed, then start the app again.")
 }
 
@@ -422,7 +422,7 @@ func openURL(url string) error {
 	}
 	r, _, _ := procShellExecuteW.Call(0, uintptr(unsafe.Pointer(u16("open"))), uintptr(unsafe.Pointer(u16(url))), 0, 0, swShowNormal)
 	if r <= 32 {
-		return errors.New(L("impossible d'ouvrir le navigateur", "could not open the browser"))
+		return errors.New(L("impossible d’ouvrir le navigateur", "could not open the browser"))
 	}
 	return nil
 }

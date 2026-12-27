@@ -320,7 +320,7 @@ func (t *tray) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case msg == wmTrayHint:
 		t.notify(nimModify, nifInfo, func(n *notifyIconData) {
 			setText(n.szInfoTitle[:], L("Swapr est toujours là", "Swapr is still running"))
-			setText(n.szInfo[:], L("Il reste près de l'horloge. Clic droit sur son icône pour changer de compte ou quitter.",
+			setText(n.szInfo[:], L("Il reste près de l’horloge. Clic droit sur son icône pour changer de compte ou quitter.",
 				"It stays next to the clock. Right-click its icon to switch accounts or quit."))
 			n.dwInfoFlags = niifUser
 			if t.bigIcon != 0 {

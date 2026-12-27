@@ -75,7 +75,7 @@ func (s *Switcher) jumpItems() []jumpItem {
 	s.mu.Unlock()
 	items := make([]jumpItem, 0, len(accounts))
 	for _, a := range accounts {
-		tip := fmt.Sprintf(L("Basculer sur « %s »", "Switch to “%s”"), a.Name)
+		tip := fmt.Sprintf(L("Passer sur « %s »", "Switch to “%s”"), a.Name)
 		if r := riotIDOf(a); r != "" && r != a.Name {
 			tip += " · " + r
 		}

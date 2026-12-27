@@ -174,5 +174,5 @@ func (s *Switcher) takeInstallNote() string {
 	if g == "" {
 		return ""
 	}
-	return fmt.Sprintf(L("%s n'est pas installé sur ce PC : Swapr a seulement ouvert le Riot Client, sans lancer de téléchargement.", "%s isn't installed on this PC: Swapr only opened the Riot Client, without starting a download."), g)
+	return fmt.Sprintf(L("%s n’est pas installé sur ce PC : Swapr a seulement ouvert le Riot Client, sans lancer de téléchargement.", "%s isn’t installed on this PC: Swapr only opened the Riot Client, without starting a download."), g)
 }

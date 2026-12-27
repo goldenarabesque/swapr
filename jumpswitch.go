@@ -95,8 +95,8 @@ func jumpSwitch(addr, id string, ask func(text string) bool, tell func(text stri
 		r, err = postSwitch(addr, id, false, true)
 	}
 	if err == nil && r.Code == "games" {
-		q := fmt.Sprintf(L("%s est ouvert.\n\nIl faut le fermer pour changer de compte. Si tu es en pleine partie, tu seras compté comme ayant quitté la partie.\n\nLe fermer et continuer ?",
-			"%s is open.\n\nIt must be closed to switch accounts. If you're in a match, you'll be counted as having left it.\n\nClose it and continue?"),
+		q := fmt.Sprintf(L("%s est ouvert.\n\nIl faut le fermer pour changer de compte. Si tu es en partie, ça comptera comme un abandon.\n\nLe fermer et continuer ?",
+			"%s is open.\n\nIt must be closed to switch accounts. If you’re in a match, it will count as leaving it.\n\nClose it and continue?"),
 			strings.Join(r.Games, L(" et ", " and ")))
 		if !ask(q) {
 			return

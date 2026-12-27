@@ -62,9 +62,9 @@ var (
 )
 
 var (
-	errNoSettings    = errors.New(L("ce compte n'a pas encore de réglages VALORANT", "this account has no VALORANT settings yet"))
+	errNoSettings    = errors.New(L("ce compte n’a pas encore de réglages VALORANT", "this account has no VALORANT settings yet"))
 	errWrongAccount  = errors.New(L("un autre compte est connecté au Riot Client", "another account is signed in to the Riot Client"))
-	errSessionTokens = errors.New(L("le Riot Client n'a pas donné de session (es-tu bien connecté ?)", "the Riot Client gave no session (are you signed in?)"))
+	errSessionTokens = errors.New(L("le Riot Client n’a pas donné de session (es-tu bien connecté ?)", "the Riot Client gave no session (are you signed in?)"))
 )
 
 // settingsStatusError: Riot's settings service answered, but not with a success.
@@ -318,7 +318,7 @@ func putPlayerSettings(riotDir, puuid string, data []byte) error {
 		return errSettingsFormat
 	}
 	if _, ok := resp["data"]; !ok {
-		return errors.New(L("le serveur de réglages Riot n'a pas confirmé l'écriture", "Riot's settings service didn't confirm the write"))
+		return errors.New(L("le serveur de réglages Riot n’a pas confirmé l’écriture", "Riot’s settings service didn’t confirm the write"))
 	}
 	return nil
 }

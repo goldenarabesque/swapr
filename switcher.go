@@ -131,7 +131,7 @@ func newSwitcher(riotDir, storeDir string, c Cipher, sys System) (*Switcher, err
 type GamesRunningError struct{ Games []string }
 
 func (e *GamesRunningError) Error() string {
-	return fmt.Sprintf(L("%s est ouvert : ferme-le d'abord.", "%s is open: close it first."), strings.Join(e.Games, L(" et ", " and ")))
+	return fmt.Sprintf(L("%s est ouvert : ferme-le d’abord.", "%s is open: close it first."), strings.Join(e.Games, L(" et ", " and ")))
 }
 
 // SetProgress receives the steps of ongoing operations (for the UI).
@@ -445,7 +445,7 @@ func (s *Switcher) OpenTracker(id, game string) error {
 		u, ok = opggURL(riotID, region)
 	}
 	if !ok {
-		return errors.New(L("Riot ID inconnu pour ce compte : enregistre-le pendant qu'il est connecté.", "Unknown Riot ID for this account: save it while it is signed in."))
+		return errors.New(L("Riot ID inconnu pour ce compte : enregistre-le pendant qu’il est connecté.", "Unknown Riot ID for this account: save it while it is signed in."))
 	}
 	return s.sys.OpenURL(u)
 }
@@ -634,7 +634,7 @@ func (s *Switcher) SaveCurrent(name string, closeGames bool) (Result, error) {
 		}
 		if name == "" {
 			relaunch()
-			return Result{}, errors.New(L("Je n'ai pas pu détecter le Riot ID de ce compte.\n\nDonne-lui un nom, puis réessaie.", "I couldn't detect this account's Riot ID.\n\nGive it a name, then try again."))
+			return Result{}, errors.New(L("Swapr n’a pas trouvé le Riot ID de ce compte.\n\nDonne-lui un nom, puis réessaie.", "Swapr couldn’t find this account’s Riot ID.\n\nGive it a name, then try again."))
 		}
 		s.store.data.Accounts = append(s.store.data.Accounts, Account{ID: newID()})
 		idx = len(s.store.data.Accounts) - 1
@@ -682,12 +682,12 @@ func (s *Switcher) SaveCurrent(name string, closeGames bool) (Result, error) {
 		res.Message = fmt.Sprintf(L("Compte « %s » mis à jour.", "Account “%s” updated."), accountName)
 	}
 	if !staySignedIn(entries) {
-		res.Warning = L("Je n'ai pas trouvé de connexion « Rester connecté » pour ce compte.\n\n"+
-			"Si, en basculant dessus, le Riot Client te redemande ton mot de passe : "+
-			"reconnecte-toi en cochant « Rester connecté », puis enregistre-le à nouveau.",
-			"I couldn't find a “Stay signed in” sign-in for this account.\n\n"+
+		res.Warning = L("Swapr n’a pas trouvé de connexion « Rester connecté » pour ce compte.\n\n"+
+			"Si, en passant dessus, le Riot Client te redemande ton mot de passe : "+
+			"reconnecte-toi en cochant « Rester connecté », puis clique sur Sauvegarder dans Swapr.",
+			"Swapr couldn’t find a “Stay signed in” sign-in for this account.\n\n"+
 				"If the Riot Client asks for your password when you switch to it: "+
-				"sign in again with “Stay signed in” checked, then save it again.")
+				"sign in again with “Stay signed in” checked, then click Save in Swapr.")
 	}
 	return res, nil
 }
@@ -711,12 +711,12 @@ func (s *Switcher) AddNew(closeGames bool) (Result, error) {
 	}
 	if err := clearSession(s.riotDir); err != nil {
 		_ = writeEntries(s.riotDir, snapshot)
-		return Result{}, fmt.Errorf(L("impossible d'effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
+		return Result{}, fmt.Errorf(L("impossible d’effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
 	}
 	if has {
 		s.noteLeft(ident.PUUID)
 	}
-	s.step(L("Ouverture de l'écran de connexion…", "Opening the sign-in screen…"))
+	s.step(L("Ouverture de l’écran de connexion…", "Opening the sign-in screen…"))
 	if err := s.launch(launchClient); err != nil {
 		return Result{}, err
 	}
@@ -755,23 +755,23 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 	// Read and verify the target session BEFORE touching anything.
 	plain, err := s.store.readSession(target.ID)
 	if err != nil {
-		return Result{}, false, fmt.Errorf(L("Impossible de lire la session de « %s » : %w\n\nBascule sur ce compte à la main, puis réenregistre-le.", "Could not read the session of “%s”: %w\n\nSwitch to this account manually, then save it again."), target.Name, err)
+		return Result{}, false, fmt.Errorf(L("Impossible de lire la session de « %s » : %w\n\nConnecte-toi à ce compte dans le Riot Client, puis clique sur Sauvegarder dans Swapr.", "Could not read the session of “%s”: %w\n\nSign in to this account in the Riot Client, then click Save in Swapr."), target.Name, err)
 	}
 	targetEntries, err := decodeEntries(plain)
 	if err != nil {
-		return Result{}, false, fmt.Errorf(L("Session de « %s » : %w\n\nReconnecte-toi à ce compte, puis réenregistre-le.", "Session of “%s”: %w\n\nSign in to this account again, then save it again."), target.Name, err)
+		return Result{}, false, fmt.Errorf(L("Session de « %s » : %w\n\nReconnecte-toi à ce compte, puis clique sur Sauvegarder dans Swapr.", "Session of “%s”: %w\n\nSign in to this account again, then click Save in Swapr."), target.Name, err)
 	}
 	if !hasLogin(targetEntries) {
 		// Saved while signed out (possible before 1.2.1 with recent Riot
 		// Clients): switching would only land on the sign-in screen.
 		s.markSignedOut(ti)
-		return Result{}, false, fmt.Errorf(L("La session enregistrée de « %s » n'est plus connectée.\n\nConnecte-toi à ce compte dans le Riot Client en cochant « Rester connecté », puis clique sur Mettre à jour dans Swapr.", "The saved session of “%s” is no longer signed in.\n\nSign in to this account in the Riot Client with “Stay signed in” checked, then click Update in Swapr."), target.Name)
+		return Result{}, false, fmt.Errorf(L("La session enregistrée de « %s » n’est plus connectée.\n\nConnecte-toi à ce compte dans le Riot Client en cochant « Rester connecté », puis clique sur Sauvegarder dans Swapr.", "The saved session of “%s” is no longer signed in.\n\nSign in to this account in the Riot Client with “Stay signed in” checked, then click Save in Swapr."), target.Name)
 	}
 
 	procs, _ := s.sys.Processes()
 	ident, has := s.identity(procs)
 	if has && ident.PUUID != "" && ident.PUUID == target.PUUID {
-		already := Result{Message: fmt.Sprintf(L("Tu es déjà sur « %s ».", "You're already on “%s”."), target.Name)}
+		already := Result{Message: fmt.Sprintf(L("Tu es déjà sur « %s ».", "You’re already on “%s”."), target.Name)}
 		if target.SettingsJob != nil && launch != launchNothing && !anyRunning(procs, "valorant-win64-shipping.exe") {
 			return already, true, nil
 		}
@@ -799,7 +799,7 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 		s.step(fmt.Sprintf(L("Chargement de « %s »…", "Loading “%s”…"), target.Name))
 		if err := clearSession(s.riotDir); err != nil {
 			_ = writeEntries(s.riotDir, snapshot)
-			return Result{}, false, fmt.Errorf(L("impossible d'effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
+			return Result{}, false, fmt.Errorf(L("impossible d’effacer la session actuelle (elle a été remise en place) : %w", "could not clear the current session (it was put back): %w"), err)
 		}
 		if err := writeEntries(s.riotDir, entriesWithID(targetEntries, target.ID)); err != nil {
 			_ = clearSession(s.riotDir)
@@ -811,7 +811,7 @@ func (s *Switcher) switchSession(id string, launch int, closeGames bool) (res Re
 	if has {
 		s.noteLeft(ident.PUUID) // its presence may linger: not "in use elsewhere"
 	}
-	done := Result{Message: fmt.Sprintf(L("Basculé sur « %s ».", "Switched to “%s”."), target.Name)}
+	done := Result{Message: fmt.Sprintf(L("Tu es maintenant sur « %s ».", "You’re now on “%s”."), target.Name)}
 	if target.SettingsJob != nil && launch != launchNothing {
 		return done, true, nil
 	}
@@ -850,7 +850,7 @@ func (s *Switcher) launchWithSettings(id string, launch int, res Result) (Result
 	}
 	s.mu.Unlock()
 	if err := s.applySettingsWhenReady(id, timeout); err != nil {
-		res.Warning = fmt.Sprintf(L("Les %s n'ont pas pu être appliqués (%v). Swapr réessaiera la prochaine fois que tu passeras sur ce compte.", "The %s couldn't be applied (%v). Swapr will try again the next time you switch to this account."), settingsLabel(kind), err)
+		res.Warning = fmt.Sprintf(L("Les %s n’ont pas pu être appliqués (%v). Swapr réessaiera la prochaine fois que tu passeras sur ce compte.", "The %s couldn’t be applied (%v). Swapr will try again the next time you switch to this account."), settingsLabel(kind), err)
 	} else if kind == settingsRestore {
 		res.Message += " " + L("Anciens réglages VALORANT remis.", "Previous VALORANT settings put back.")
 	} else if kind != "" {

@@ -137,7 +137,7 @@ func (s *Switcher) CopySettings(fromID string, toIDs []string) (Result, error) {
 	procs, _ := s.sys.Processes()
 	ident, has := s.identity(procs)
 	if !has || ident.PUUID == "" || ident.PUUID != from.PUUID {
-		return Result{}, fmt.Errorf(L("Ouvre le Riot Client sur « %s » : Swapr lit ses réglages pendant qu'il est connecté.", "Open the Riot Client on “%s”: Swapr reads its settings while it's signed in."), from.Name)
+		return Result{}, fmt.Errorf(L("Ouvre le Riot Client sur « %s » : Swapr lit ses réglages pendant qu’il est connecté.", "Open the Riot Client on “%s”: Swapr reads its settings while it’s signed in."), from.Name)
 	}
 	data, err := s.sys.GetSettings(s.riotDir, from.PUUID)
 	if err == nil {
@@ -158,9 +158,9 @@ func (s *Switcher) CopySettings(fromID string, toIDs []string) (Result, error) {
 	}
 	n := len(targets)
 	if n == 1 {
-		return Result{Message: fmt.Sprintf(L("Réglages de « %s » prêts : ils seront copiés sur « %s » la prochaine fois que tu passeras dessus.", "“%s” settings saved: they'll be copied to “%s” the next time you switch to it."), from.Name, s.store.data.Accounts[targets[0]].Name)}, nil
+		return Result{Message: fmt.Sprintf(L("Réglages de « %s » prêts : ils seront copiés sur « %s » la prochaine fois que tu passeras dessus.", "“%s” settings saved: they’ll be copied to “%s” the next time you switch to it."), from.Name, s.store.data.Accounts[targets[0]].Name)}, nil
 	}
-	return Result{Message: fmt.Sprintf(L("Réglages de « %s » prêts : ils seront copiés sur %d comptes, chacun la prochaine fois que tu passeras dessus.", "“%s” settings saved: they'll be copied to %d accounts, each the next time you switch to it."), from.Name, n)}, nil
+	return Result{Message: fmt.Sprintf(L("Réglages de « %s » prêts : ils seront copiés sur %d comptes, chacun la prochaine fois que tu passeras dessus.", "“%s” settings saved: they’ll be copied to %d accounts, each the next time you switch to it."), from.Name, n)}, nil
 }
 
 // RestoreSettings puts back the settings an account had before the last
@@ -223,7 +223,7 @@ func (s *Switcher) applySettingsWhenReady(id string, timeout time.Duration) erro
 	puuid := s.store.data.Accounts[i].PUUID
 	s.mu.Unlock()
 	if puuid == "" {
-		return errors.New(L("compte sans identifiant Riot : réenregistre-le", "account without a Riot identifier: save it again"))
+		return errors.New(L("compte sans identifiant Riot : sauvegarde-le à nouveau", "account without a Riot identifier: save it again"))
 	}
 	poll := s.pollEvery
 	if poll <= 0 {
@@ -236,7 +236,7 @@ func (s *Switcher) applySettingsWhenReady(id string, timeout time.Duration) erro
 			break
 		}
 		if time.Now().After(deadline) {
-			return errors.New(L("le compte ne s'est pas connecté à temps", "the account didn't sign in in time"))
+			return errors.New(L("le compte ne s’est pas connecté à temps", "the account didn’t sign in in time"))
 		}
 		time.Sleep(poll)
 	}

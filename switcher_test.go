@@ -858,7 +858,7 @@ func TestJouerSeulementSiLeJeuEstInstalle(t *testing.T) {
 	res, err := e.sw.SwitchTo(a.ID, launchLeague, false)
 	must(t, err)
 	e.runPlay()
-	if len(e.sys.played) != 0 || !strings.Contains(res.Message, "League of Legends n'est pas installé") {
+	if len(e.sys.played) != 0 || !strings.Contains(res.Message, "League of Legends n’est pas installé") {
 		t.Fatalf("LoL absent : aucun appui et un mot, eu %v / %q", e.sys.played, res.Message)
 	}
 	// The metadata alone (left behind by an uninstall) isn't enough.
