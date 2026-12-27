@@ -54,6 +54,7 @@ const (
 	wmNcCalcSize    = 0x0083
 	wmNcLButtonDown = 0x00A1
 	wmTimer         = 0x0113
+	wmEraseBkgnd    = 0x0014
 	wmMoving        = 0x0216
 	wmDpiChanged    = 0x02E0
 
@@ -62,6 +63,7 @@ const (
 	wmAppDrag  = wmApp + 42 // window message: start dragging it
 
 	wsOverlappedWindow = 0x00CF0000
+	wsClipChildren     = 0x02000000 // the window never paints over the view
 	cwUseDefault       = 0x80000000
 	htCaption          = 2
 	sizeMaximized      = 2
@@ -276,7 +278,7 @@ func (w *appWindow) create() {
 	title := u16("Swapr")
 	class := u16(appWindowClass)
 	hwnd, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)),
-		wsOverlappedWindow, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0, 0, inst, 0)
+		wsOverlappedWindow|wsClipChildren, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0, 0, inst, 0)
 	runtime.KeepAlive(title)
 	runtime.KeepAlive(class)
 	if hwnd == 0 {
@@ -291,7 +293,11 @@ func (w *appWindow) create() {
 	procDwmSetWindowAttribute.Call(hwnd, dwmwaUseImmersiveDarkMode, uintptr(unsafe.Pointer(&dark)), 4)
 	// Frame change: apply the title-bar-less client area right away.
 	procSetWindowPos.Call(hwnd, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivateZ|swpFrameChanged)
-	// If nothing shows within 15 s, give up (the Edge window takes over).
+	// Shown right away, dark until the page paints: WebView2 is made in a
+	// visible window. If the page has not loaded within 15 s, give up (the
+	// Edge window takes over).
+	procShowWindow.Call(hwnd, swShow)
+	procSetForegroundWindow.Call(hwnd)
 	procSetTimer.Call(hwnd, showTimer, 15000, 0)
 	w.logf("window created")
 	if w.env != nil {
@@ -334,6 +340,7 @@ func (w *appWindow) createView(hwnd uintptr) {
 		}
 		w.logf("view ready")
 		w.view = view
+		view.setVisible(true)
 		view.setup(appBackground)
 		view.onMessage(w.message)
 		view.onNavigated(func(ok bool) {
@@ -352,7 +359,7 @@ func (w *appWindow) createView(hwnd uintptr) {
 	}
 }
 
-// show makes the window visible, in front, the first time the page loads.
+// show: the page has loaded, the window is settled (in front, focused).
 func (w *appWindow) show() {
 	h := w.window()
 	if h == 0 || w.shown {
@@ -361,9 +368,10 @@ func (w *appWindow) show() {
 	w.shown = true
 	w.settled = true
 	procKillTimer.Call(h, showTimer)
-	procShowWindow.Call(h, swShow)
 	procSetForegroundWindow.Call(h)
 	if w.view != nil {
+		w.fitView()
+		w.view.setVisible(true)
 		w.view.focus()
 	}
 	w.logf("window shown")
@@ -397,6 +405,10 @@ func (w *appWindow) message(msg string) {
 		}
 	case "close":
 		procPostMessageW.Call(h, wmClose, 0, 0)
+	default:
+		if len(msg) > 4 && msg[:4] == "log:" && len(msg) < 300 {
+			w.logf("page: %s", msg[4:])
+		}
 	}
 }
 
@@ -408,6 +420,10 @@ func (w *appWindow) fitView() {
 	var r rect
 	procGetClientRect.Call(h, uintptr(unsafe.Pointer(&r)))
 	w.view.setBounds(r)
+	if !w.shown {
+		b := w.view.bounds()
+		w.logf("view bounds %d,%d %dx%d (client %dx%d)", b.left, b.top, b.right-b.left, b.bottom-b.top, r.right-r.left, r.bottom-r.top)
+	}
 }
 
 func (w *appWindow) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
@@ -472,6 +488,10 @@ func (w *appWindow) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 				w.fail(errors.New("the page did not show within 15 s"))
 			}
 			return 0
+		}
+	case wmEraseBkgnd:
+		if w.view != nil {
+			return 1 // the view covers it all
 		}
 	case wmClose:
 		procDestroyWindow.Call(hwnd)

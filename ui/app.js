@@ -1482,6 +1482,9 @@ function setupWindowControls() {
   if (!nativeWin) return;
   document.body.classList.add("native");
   const send = (m) => { try { nativeWin.postMessage(m); } catch { /* window closing */ } };
+  // A word for Swapr's window log: the page runs, how big it sees itself.
+  send(`log:started ${innerWidth}x${innerHeight} ${document.visibilityState}`);
+  addEventListener("load", () => send(`log:loaded ${innerWidth}x${innerHeight} ${document.visibilityState}`));
   const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 12 12"); s.setAttribute("aria-hidden", "true"); s.innerHTML = d; return s; };
   const MAX = '<rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/>';
   const RESTORE = '<rect x="1.5" y="3.5" width="7" height="7" rx="1.2"/><path d="M3.5 3.5V2.7c0-.7.5-1.2 1.2-1.2h4.6c.7 0 1.2.5 1.2 1.2v4.6c0 .7-.5 1.2-1.2 1.2h-.8"/>';

@@ -40,6 +40,7 @@ const (
 
 	// ICoreWebView2Controller
 	slotCtlPutIsVisible       = 4
+	slotCtlGetBounds          = 5
 	slotCtlPutBounds          = 6
 	slotCtlMoveFocus          = 12
 	slotCtlNotifyParentMoved  = 23
@@ -344,6 +345,12 @@ func (wv *webView) post(msg string) {
 func (wv *webView) setBounds(r rect) {
 	comCall(wv.controller, slotCtlPutBounds, uintptr(unsafe.Pointer(&r))) // RECT by value = pointer on x64
 	runtime.KeepAlive(&r)
+}
+
+func (wv *webView) bounds() rect {
+	var r rect
+	comCall(wv.controller, slotCtlGetBounds, uintptr(unsafe.Pointer(&r)))
+	return r
 }
 
 func (wv *webView) setVisible(v bool) {
