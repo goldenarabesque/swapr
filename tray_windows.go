@@ -345,12 +345,33 @@ func (t *tray) wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	return r
 }
 
-// showMenu: the accounts (the current one in bold), Open Swapr, Settings, Quit.
+// showMenu: the accounts (the current one marked), Open Swapr, Settings,
+// Quit. On Windows 11 22H2 and later, Swapr's own glass menu (traymenu*.go);
+// before that, or if it can't show, the standard Windows menu.
 func (t *tray) showMenu() {
 	accounts := t.snapshot()
+	procSetForegroundWindow.Call(t.hwnd) // or the menu would not close when clicking elsewhere
+	cmd, ok := t.glassMenu(accounts)
+	if !ok {
+		cmd = t.standardMenu(accounts)
+	}
+	switch {
+	case cmd == cmdOpen:
+		go t.actions.Open()
+	case cmd == cmdSettings:
+		go t.actions.Settings()
+	case cmd == cmdQuit:
+		t.quit()
+	case cmd >= cmdAccount && int(cmd-cmdAccount) < len(accounts):
+		go t.actions.Switch(accounts[cmd-cmdAccount].ID)
+	}
+}
+
+// standardMenu shows the Windows menu and returns the chosen command.
+func (t *tray) standardMenu(accounts []trayAccount) uint32 {
 	menu, _, _ := procCreatePopupMenu.Call()
 	if menu == 0 {
-		return
+		return 0
 	}
 	defer procDestroyMenu.Call(menu)
 	var bitmaps []uintptr
@@ -399,21 +420,10 @@ func (t *tray) showMenu() {
 
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
-	procSetForegroundWindow.Call(t.hwnd) // or the menu would not close when clicking elsewhere
 	cmd, _, _ := procTrackPopupMenu.Call(menu, tpmRightButton|tpmBottomAlign|tpmReturnCmd|tpmNoNotify,
 		uintptr(pt.x), uintptr(pt.y), 0, t.hwnd, 0)
 	procPostMessageW.Call(t.hwnd, wmNull, 0, 0)
-
-	switch {
-	case cmd == cmdOpen:
-		go t.actions.Open()
-	case cmd == cmdSettings:
-		go t.actions.Settings()
-	case cmd == cmdQuit:
-		t.quit()
-	case cmd >= cmdAccount && int(cmd-cmdAccount) < len(accounts):
-		go t.actions.Switch(accounts[cmd-cmdAccount].ID)
-	}
+	return uint32(cmd)
 }
 
 // makeBitmap turns premultiplied BGRA pixels into a 32-bit bitmap for a menu.
