@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -40,6 +41,7 @@ var (
 	procEndBufferedPaint             = uxtheme.NewProc("EndBufferedPaint")
 	procGetBufferedPaintBits         = uxtheme.NewProc("GetBufferedPaintBits")
 	procDwmExtendFrameIntoClientArea = dwmapi.NewProc("DwmExtendFrameIntoClientArea")
+	procAddFontMemResourceEx         = gdi32.NewProc("AddFontMemResourceEx")
 )
 
 const (
@@ -142,7 +144,7 @@ type glassMenu struct {
 	done     bool
 	result   uint32
 	theme    uintptr
-	fonts    [3]uintptr // normal, semibold, small
+	fonts    [4]uintptr // normal, semibold, small, title
 }
 
 // menuLog: what happened when the glass menu was asked for, in
@@ -191,10 +193,46 @@ func glassMenuSupported() error {
 	return nil
 }
 
-func makeFont(height int, weight int) uintptr {
+func makeFont(height int, weight int, face string) uintptr {
 	f, _, _ := procCreateFontW.Call(uintptr(int32(-height)), 0, 0, 0, uintptr(weight), 0, 0, 0,
-		1 /* DEFAULT_CHARSET */, 0, 0, antialiased, 0, uintptr(unsafe.Pointer(u16("Segoe UI Variable Text"))))
+		1 /* DEFAULT_CHARSET */, 0, 0, antialiased, 0, uintptr(unsafe.Pointer(u16(face))))
 	return f
+}
+
+// The window's fonts (Inter, Inter Display), bundled with Swapr, lent to
+// Windows for this process only (nothing is installed). Segoe UI if not.
+var (
+	menuFontsOnce sync.Once
+	menuFontData  [][]byte // kept for as long as Swapr runs
+	menuInter     bool
+)
+
+func loadMenuFonts() bool {
+	menuFontsOnce.Do(func() {
+		if procAddFontMemResourceEx.Find() != nil {
+			return
+		}
+		for _, name := range []string{"inter-500", "inter-600", "inter-display-600"} {
+			woff, err := uiFiles.ReadFile("ui/fonts/" + name + ".woff")
+			if err != nil {
+				logMenu("font %s: %v", name, err)
+				return
+			}
+			ttf, err := woffToSfnt(woff)
+			if err != nil {
+				logMenu("font %s: %v", name, err)
+				return
+			}
+			var count uint32
+			if h, _, err := procAddFontMemResourceEx.Call(uintptr(unsafe.Pointer(&ttf[0])), uintptr(len(ttf)), 0, uintptr(unsafe.Pointer(&count))); h == 0 || count == 0 {
+				logMenu("font %s: AddFontMemResourceEx: %v", name, err)
+				return
+			}
+			menuFontData = append(menuFontData, ttf)
+		}
+		menuInter = true
+	})
+	return menuInter
 }
 
 // glassMenu shows the menu at the mouse and returns the chosen command (0:
@@ -216,7 +254,7 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	if err := glassMenuSupported(); err != nil {
 		return fail("not supported", err)
 	}
-	logMenu("glass menu, Windows build %d, %d accounts", windowsBuild(), len(accounts))
+	logMenu("glass menu, Windows build %d, %d accounts, Inter %v", windowsBuild(), len(accounts), loadMenuFonts())
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
 	mon, _, _ := procMonitorFromPoint.Call(uintptr(uint32(pt.x))|uintptr(uint32(pt.y))<<32, monitorNear)
@@ -238,7 +276,14 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	scale := float64(dpi) / 96
 
 	m := &glassMenu{hover: -1}
-	m.fonts = [3]uintptr{makeFont(dip(14, scale), fwNormal), makeFont(dip(14, scale), fwSemibold), makeFont(dip(12, scale), fwNormal)}
+	if loadMenuFonts() {
+		m.fonts = [4]uintptr{makeFont(dip(14, scale), 500, "Inter Medium"), makeFont(dip(14, scale), fwSemibold, "Inter SemiBold"),
+			makeFont(dip(12, scale), 500, "Inter Medium"), makeFont(dip(15, scale), fwSemibold, "Inter Display SemiBold")}
+	} else {
+		face := "Segoe UI Variable Text"
+		m.fonts = [4]uintptr{makeFont(dip(14, scale), fwNormal, face), makeFont(dip(14, scale), fwSemibold, face),
+			makeFont(dip(12, scale), fwNormal, face), makeFont(dip(15, scale), fwSemibold, face)}
+	}
 	defer func() {
 		for _, f := range m.fonts {
 			if f != 0 {
@@ -477,7 +522,11 @@ func (m *glassMenu) paint() {
 		}
 	}
 	for _, t := range m.texts {
-		old, _, _ := procSelectObject.Call(mem, m.font(t.bold, t.small))
+		f := m.font(t.bold, t.small)
+		if t.title {
+			f = m.fonts[3]
+		}
+		old, _, _ := procSelectObject.Call(mem, f)
 		opts := dttOpts{dwFlags: dttTextColor | dttComposited, crText: 0x00FFFFFF}
 		if t.dim {
 			opts.crText = 0x00B8B2AE // BGR: a soft grey

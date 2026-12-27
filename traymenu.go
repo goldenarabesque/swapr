@@ -38,6 +38,7 @@ type menuText struct {
 	text        string
 	r           menuRect
 	bold, small bool
+	title       bool // the "Swapr" title (Inter Display, like the window)
 	dim         bool // greyer: the "Current" tag, the note
 	right       bool // aligned right
 }
@@ -190,7 +191,7 @@ func (l *menuLayout) texts() []menuText {
 		box := menuRect{l.textX, r.y, right, r.y + r.h}
 		switch r.kind {
 		case rowHeader:
-			out = append(out, menuText{text: r.text, r: box, bold: true})
+			out = append(out, menuText{text: r.text, r: box, bold: true, title: true})
 		case rowAccount:
 			if r.current {
 				out = append(out, menuText{text: currentTag(), r: menuRect{right - l.tagW, r.y, right, r.y + r.h}, small: true, dim: true, right: true})
