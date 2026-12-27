@@ -13,7 +13,7 @@
 
 
 <p align="center">
-  <img src="docs/demo-en.webp" alt="Switching account in Swapr: one click on Play, then Ctrl+4, and the window takes the colours of each new account's card" width="420">
+  <img src="docs/demo-2.webp" alt="Switching account in Swapr: one click on Play, then Ctrl+4, and the window takes the colours of each new account's card" width="420">
 </p>
 
 <p align="center">
