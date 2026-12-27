@@ -3,7 +3,9 @@
 package main
 
 import (
+	"fmt"
 	"os"
+	"path/filepath"
 	"syscall"
 	"unsafe"
 )
@@ -143,6 +145,22 @@ type glassMenu struct {
 	fonts    [3]uintptr // normal, semibold, small
 }
 
+// menuLog: what happened when the glass menu was asked for, in
+// %LocalAppData%\Swapr\menu.log (replaced at each start), to find out on a PC
+// why it fell back to the standard menu.
+var menuLog func(string, ...any)
+
+func logMenu(format string, args ...any) {
+	if menuLog == nil {
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			menuLog = windowLog(filepath.Join(local, "Swapr", "menu.log"))
+		} else {
+			menuLog = func(string, ...any) {}
+		}
+	}
+	menuLog(format, args...)
+}
+
 var (
 	theGlassMenu   *glassMenu
 	glassMenuReady bool
@@ -158,10 +176,19 @@ var (
 	})
 )
 
-func glassMenuSupported() bool {
-	return os.Getenv("SWAPR_NATIVE_MENU") != "1" && windowsBuild() >= 22621 &&
-		procDrawThemeTextEx.Find() == nil && procBeginBufferedPaint.Find() == nil &&
-		procDwmSetWindowAttribute.Find() == nil && procDwmExtendFrameIntoClientArea.Find() == nil
+func glassMenuSupported() error {
+	if os.Getenv("SWAPR_NATIVE_MENU") == "1" {
+		return fmt.Errorf("SWAPR_NATIVE_MENU=1")
+	}
+	if b := windowsBuild(); b < 22621 {
+		return fmt.Errorf("Windows build %d (the backdrop needs 22621)", b)
+	}
+	for _, p := range []*syscall.LazyProc{procDrawThemeTextEx, procBeginBufferedPaint, procGetBufferedPaintBits, procDwmSetWindowAttribute, procDwmExtendFrameIntoClientArea} {
+		if err := p.Find(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func makeFont(height int, weight int) uintptr {
@@ -174,23 +201,32 @@ func makeFont(height int, weight int) uintptr {
 // none). ok is false when it can't be shown: then the standard menu is used.
 func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	defer func() { // a bug here must not take Swapr down: the standard menu then shows
-		if recover() != nil {
+		if p := recover(); p != nil {
+			logMenu("panic: %v", p)
 			cmd, ok = 0, false
 		}
 	}()
-	if theGlassMenu != nil || !glassMenuSupported() {
+	fail := func(step string, detail any) (uint32, bool) {
+		logMenu("standard menu instead: %s: %v", step, detail)
 		return 0, false
 	}
+	if theGlassMenu != nil {
+		return fail("already open", "")
+	}
+	if err := glassMenuSupported(); err != nil {
+		return fail("not supported", err)
+	}
+	logMenu("glass menu, Windows build %d, %d accounts", windowsBuild(), len(accounts))
 	var pt point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))
 	mon, _, _ := procMonitorFromPoint.Call(uintptr(uint32(pt.x))|uintptr(uint32(pt.y))<<32, monitorNear)
 	mi := monitorInfo{}
 	mi.size = uint32(unsafe.Sizeof(mi))
 	if mon == 0 {
-		return 0, false
+		return fail("MonitorFromPoint", fmt.Sprint(pt))
 	}
-	if r, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); r == 0 {
-		return 0, false
+	if r, _, err := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); r == 0 {
+		return fail("GetMonitorInfo", err)
 	}
 	dpi := uint32(96)
 	if procGetDpiForMonitor.Find() == nil {
@@ -212,12 +248,12 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	}()
 	for _, f := range m.fonts {
 		if f == 0 {
-			return 0, false
+			return fail("CreateFont", "")
 		}
 	}
 	screen, _, _ := procGetDC.Call(0)
 	if screen == 0 {
-		return 0, false
+		return fail("GetDC", "")
 	}
 	measure := func(text string, bold, small bool) int {
 		old, _, _ := procSelectObject.Call(screen, m.font(bold, small))
@@ -268,8 +304,8 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 		cursor, _, _ := procLoadCursorW.Call(0, idcArrow)
 		wc := wndClassEx{lpfnWndProc: glassMenuProc, hInstance: inst, hCursor: cursor, lpszClassName: u16(glassMenuClass)}
 		wc.cbSize = uint32(unsafe.Sizeof(wc))
-		if r, _, _ := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
-			return 0, false
+		if r, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
+			return fail("RegisterClassEx", err)
 		}
 		glassMenuReady = true
 	}
@@ -278,16 +314,16 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 
 	theGlassMenu = m
 	defer func() { theGlassMenu = nil }()
-	hwnd, _, _ := procCreateWindowExW.Call(wsExToolWin|wsExTopmost, uintptr(unsafe.Pointer(u16(glassMenuClass))), uintptr(unsafe.Pointer(u16("Swapr"))),
+	hwnd, _, err := procCreateWindowExW.Call(wsExToolWin|wsExTopmost, uintptr(unsafe.Pointer(u16(glassMenuClass))), uintptr(unsafe.Pointer(u16("Swapr"))),
 		wsPopup|wsThickFrame, uintptr(x), uintptr(y), uintptr(l.w), uintptr(l.h), t.hwnd, 0, inst, 0)
 	if hwnd == 0 {
-		return 0, false
+		return fail("CreateWindowEx", err)
 	}
 	m.hwnd = hwnd
 	defer procDestroyWindow.Call(hwnd)
 	theme, _, _ := procOpenThemeData.Call(hwnd, uintptr(unsafe.Pointer(u16("WINDOW"))))
 	if theme == 0 {
-		return 0, false
+		return fail("OpenThemeData", "")
 	}
 	m.theme = theme
 	defer procCloseThemeData.Call(theme)
@@ -296,12 +332,13 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	procDwmSetWindowAttribute.Call(hwnd, dwmwaUseImmersiveDarkMode, uintptr(unsafe.Pointer(&dark)), 4)
 	procDwmSetWindowAttribute.Call(hwnd, dwmwaWindowCornerPreference, uintptr(unsafe.Pointer(&corner)), 4)
 	if hr, _, _ := procDwmSetWindowAttribute.Call(hwnd, dwmwaSystemBackdropType, uintptr(unsafe.Pointer(&backdrop)), 4); hr != 0 {
-		return 0, false
+		return fail("backdrop", fmt.Sprintf("0x%08X", uint32(hr)))
 	}
 	margins := [4]int32{-1, -1, -1, -1}
 	if hr, _, _ := procDwmExtendFrameIntoClientArea.Call(hwnd, uintptr(unsafe.Pointer(&margins))); hr != 0 {
-		return 0, false
+		return fail("DwmExtendFrameIntoClientArea", fmt.Sprintf("0x%08X", uint32(hr)))
 	}
+	logMenu("shown %dx%d at %d,%d (scale %.2f)", l.w, l.h, x, y, scale)
 	procSetWindowPos.Call(hwnd, hwndTopmost, uintptr(x), uintptr(y), uintptr(l.w), uintptr(l.h), swpFrameChgd|swpShowWindow)
 	procSetForegroundWindow.Call(hwnd)
 	procSetFocus.Call(hwnd)
@@ -316,6 +353,7 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 		procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&msg)))
 	}
+	logMenu("closed, command %d", m.result)
 	return m.result, true
 }
 
