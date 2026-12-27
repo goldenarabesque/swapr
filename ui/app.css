@@ -62,7 +62,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tagline { color: var(--dim); font-size: .62em; margin-left: .18em; }
 
 /* ---------- Mica: the account's card, blurred, behind everything ---------- */
-.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(120% 80% at 30% 0%, hsl(var(--h, 250) 45% 24%), var(--bg) 70%); }
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; will-change: transform; background: radial-gradient(120% 80% at 30% 0%, hsl(var(--h, 250) 45% 24%), var(--bg) 70%); }
 .backdrop .mica {
   position: absolute; inset: -14%; width: 128%; height: 128%; object-fit: cover;
   filter: blur(44px) saturate(1.7) brightness(.95);
@@ -502,17 +502,18 @@ body.ctrl-held .card-title .key { display: grid; }
 /* ---------- Opening animation (intro.js) ---------- */
 /* The two rings slide across each other (the swap), the name comes in, then
    the mark flies to the header while the account's colours bloom behind. */
-.intro { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; animation: intro-failsafe .3s 3s forwards; }
+.intro { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; animation: intro-failsafe .3s 4.5s forwards; }
 .intro.leaving { pointer-events: none; }
 .intro-bg { position: absolute; inset: 0; background: var(--bg); }
 .intro-stage { position: relative; display: grid; justify-items: center; gap: 22px; margin-top: -6vh; }
 .intro-mark-wrap { position: relative; width: 88px; height: 88px; will-change: transform; }
 .intro-mark { display: block; width: 88px; height: 88px; stroke: none; overflow: visible; }
+.intro-c1, .intro-c2 { opacity: 0; } /* until the entrance plays */
 .intro-glow { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 110, 96, .3), transparent); opacity: 0; }
 .intro-word { display: flex; font: 600 34px/1 var(--title); letter-spacing: -.02em; }
 .intro-word span { display: inline-block; opacity: 0; }
 .intro-tag { margin: -12px 0 0; color: var(--muted); font-size: 13px; opacity: 0; }
-body.intro-on > .top, body.intro-on > main, body.intro-on > .dock { opacity: 0; animation: intro-show .3s 3s forwards; }
+body.intro-on > .top, body.intro-on > main, body.intro-on > .dock { opacity: 0; animation: intro-show .3s 4.5s forwards; }
 @keyframes intro-failsafe { to { opacity: 0; visibility: hidden; } }
 @keyframes intro-show { to { opacity: 1; } }
 

@@ -450,6 +450,7 @@ function cardArt(sel, name, src, ambient = false) {
 // account's colours melt in over the old ones (the old layer goes once the
 // new one is in), so a switch recolours the window instead of cutting.
 let micaKey = null;
+let micaReady = Promise.resolve(); // the current card, decoded
 function setMica(src, name) {
   const key = (src || "") + "|" + (src ? "" : name || "");
   if (key === micaKey) return;
@@ -463,6 +464,7 @@ function setMica(src, name) {
     : h("div.mica.none", { style: { "--h": tint } });
   const old = [...back.querySelectorAll(".mica")];
   back.append(layer);
+  micaReady = src && layer.decode ? layer.decode().catch(() => {}) : Promise.resolve();
   const done = () => old.forEach((el) => el.remove());
   if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
   layer.animate([{ opacity: 0, filter: "blur(90px) saturate(1.7) brightness(.8)" }, { opacity: 1, filter: "blur(44px) saturate(1.7) brightness(.95)" }],
@@ -604,9 +606,19 @@ async function load() {
       applyStaticTexts();
     }
     render();
+    pageReady();
     if (state.updatedTo) toast(t("updatedToast", state.updatedTo));
     if (settingsWanted) settingsAsked();
   } catch { /* the "connection lost" screen handles it */ }
+}
+
+// The page is ready once the accounts are shown, the fonts loaded and the
+// card behind decoded: the opening animation can play in one go.
+let readySent = false;
+function pageReady() {
+  if (readySent) return;
+  readySent = true;
+  Promise.all([document.fonts.ready, micaReady]).then(() => document.dispatchEvent(new Event("swapr:ready")));
 }
 
 function render() {

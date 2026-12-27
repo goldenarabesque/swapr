@@ -5,7 +5,9 @@
 // flies to its spot in the header while the signed-in account's colours bloom
 // behind the window and its pieces come in, one after the other.
 // A click or a key skips it; it is off when Windows asks for less motion.
-// Everything runs on animations (no timers), so it can be slowed down whole.
+// In Swapr's own window it waits until the page is ready (fonts, accounts,
+// the blurred card behind), so it plays in one go instead of stuttering while
+// the engine is still loading; at most 1.5 s.
 
 (() => {
   const intro = document.getElementById("intro");
@@ -28,26 +30,32 @@
   };
   const from = (style) => [{ opacity: 0, ...style }, { opacity: 1, transform: "none", filter: "blur(0px)" }];
 
-  // 1. Entrance: the rings come from either side, cross a little, settle.
   const wrap = q(".intro-mark-wrap");
-  const cross = (dx) => [
-    { opacity: 0, transform: `translateX(${dx}px)` },
-    { opacity: 1, transform: `translateX(${-dx * 0.22}px)`, offset: 0.62 },
-    { opacity: 1, transform: "none" },
-  ];
-  play(q(".intro-c1"), cross(-11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
-  play(q(".intro-c2"), cross(11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
-  play(q(".intro-glow"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.05)", offset: 0.55 }, { opacity: 0.55, transform: "scale(1)" }],
-    { duration: 900, delay: 260 });
-  [...q(".intro-word").children].forEach((letter, i) =>
-    play(letter, from({ transform: "translateY(14px)", filter: "blur(4px)" }), { duration: 480, delay: 380 + i * 45 }));
-  play(q(".intro-tag"), from({ transform: "translateY(6px)" }), { duration: 420, delay: 600 });
-  // A pause on the full mark, then it leaves.
-  const hold = play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 1 }], { duration: 1000, easing: "linear" });
+  let hold = null;
+  let leaving = false;
+  let leave = () => {};
+
+  // 1. Entrance: the rings come from either side, cross a little, settle.
+  function begin() {
+    const cross = (dx) => [
+      { opacity: 0, transform: `translateX(${dx}px)` },
+      { opacity: 1, transform: `translateX(${-dx * 0.22}px)`, offset: 0.62 },
+      { opacity: 1, transform: "none" },
+    ];
+    play(q(".intro-c1"), cross(-11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
+    play(q(".intro-c2"), cross(11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
+    play(q(".intro-glow"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.05)", offset: 0.55 }, { opacity: 0.55, transform: "scale(1)" }],
+      { duration: 900, delay: 260 });
+    [...q(".intro-word").children].forEach((letter, i) =>
+      play(letter, from({ transform: "translateY(14px)", filter: "blur(4px)" }), { duration: 480, delay: 380 + i * 45 }));
+    play(q(".intro-tag"), from({ transform: "translateY(6px)" }), { duration: 420, delay: 600 });
+    // A pause on the full mark, then it leaves.
+    hold = play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 1 }], { duration: 1000, easing: "linear" });
+    hold.finished.then(leave, leave);
+  }
 
   // 2. Exit: the mark flies to the header, the rest fades, the colours bloom.
-  let leaving = false;
-  const leave = () => {
+  leave = () => {
     if (leaving) return;
     leaving = true;
     removeEventListener("keydown", leave, true);
@@ -96,7 +104,20 @@
     }
   }
 
-  hold.finished.then(leave, leave);
   intro.addEventListener("pointerdown", leave);
   addEventListener("keydown", leave, true);
+
+  if (window.chrome && window.chrome.webview) {
+    let started = false;
+    const go = () => {
+      if (started) return;
+      started = true;
+      // two frames: the ready page is on screen before the first animated one
+      requestAnimationFrame(() => requestAnimationFrame(begin));
+    };
+    document.addEventListener("swapr:ready", go, { once: true });
+    setTimeout(go, 1500);
+  } else {
+    begin();
+  }
 })();
