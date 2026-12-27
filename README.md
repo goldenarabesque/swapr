@@ -5,15 +5,18 @@
 **[Download](../../releases/latest)** · **[Website](https://swapr.majhul.xyz/)** · **[AlternativeTo](https://alternativeto.net/software/swapr/)** · **[Report a bug](../../issues/new?template=bug_report.yml)**
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/downloads/goldenarabesque/swapr/total?style=flat-square&label=downloads&labelColor=18181b&color=3f3f46" alt="Total downloads"></a>
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/goldenarabesque/swapr?style=flat-square&label=release&labelColor=18181b&color=3f3f46" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-3f3f46?style=flat-square&labelColor=18181b" alt="Windows 10 and 11">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/goldenarabesque/swapr?style=flat-square&labelColor=18181b&color=3f3f46" alt="MIT License"></a>
+  <a href="../../releases/latest"><img src="https://majhul.xyz/badge/swapr/downloads.svg" alt="Total downloads"></a>
+  <a href="../../releases/latest"><img src="https://majhul.xyz/badge/swapr/release.svg" alt="Latest release"></a>
+  <img src="https://majhul.xyz/badge/swapr/windows.svg" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://majhul.xyz/badge/swapr/license.svg" alt="MIT License"></a>
 </p>
 
 
 <p align="center">
-  <img src="docs/demo-3.webp" alt="Switching account in Swapr: one click on Play, then Ctrl+4, and the window takes the colours of each new account's card" width="420">
+  <picture>
+    <source srcset="docs/demo.avif" type="image/avif">
+    <img src="docs/demo-4.webp" alt="Switching account in Swapr: one click on Play, then Ctrl+4, and the window takes the colours of each new account's card" width="420">
+  </picture>
 </p>
 
 <p align="center">
