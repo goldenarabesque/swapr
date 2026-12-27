@@ -85,6 +85,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 }
 .icon-btn:hover { color: #fff; background: var(--glass-3); }
 .top-actions { display: flex; align-items: center; gap: 8px; }
+/* Swapr's own window: no title bar; the header drags the window, and the
+   minimize / maximize / close buttons end it. */
+body.native .top { padding: 10px 8px 10px 20px; cursor: default; }
+.winctl { display: flex; align-items: center; gap: 2px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--line); }
+.winbtn { width: 38px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: rgba(255, 255, 255, .82); transition: background .15s, color .15s; }
+.winbtn svg { width: 12px; height: 12px; stroke-width: 1.2; }
+.winbtn:hover { background: var(--glass-2); color: #fff; }
+.winbtn.close:hover { background: #e81123; color: #fff; }
+.winbtn:active { opacity: .8; }
 
 main { overflow-y: auto; padding: 4px 20px 18px; }
 /* Scrollbars: a thin rounded thumb, no arrows, kept clear of rounded corners. */

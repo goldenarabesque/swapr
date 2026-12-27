@@ -5,6 +5,7 @@
 const TEXTS = {
   fr: {
     tagline: "Un clic, un autre compte",
+    winMin: "Réduire", winMax: "Agrandir", winRestore: "Niveau inférieur", winClose: "Fermer",
     helpTitle: "Comment ça marche",
     settingsTitle: "Paramètres",
     close: "Fermer",
@@ -166,6 +167,7 @@ const TEXTS = {
   },
   en: {
     tagline: "One click, another account",
+    winMin: "Minimize", winMax: "Maximize", winRestore: "Restore down", winClose: "Close",
     helpTitle: "How it works",
     settingsTitle: "Settings",
     close: "Close",
@@ -356,6 +358,7 @@ async function setLanguage(l) {
     lang = l;
     applyStaticTexts();
     render();
+    document.dispatchEvent(new Event("langchange"));
   } catch (e) {
     toast(e.message, "err");
   }
@@ -447,13 +450,6 @@ function cardArt(sel, name, src, ambient = false) {
 // account's colours melt in over the old ones (the old layer goes once the
 // new one is in), so a switch recolours the window instead of cutting.
 let micaKey = null;
-let micaLayer = null;
-// Which part of the card is behind the top edge depends on the window's size.
-let titleTimer = 0;
-addEventListener("resize", () => {
-  clearTimeout(titleTimer);
-  titleTimer = setTimeout(() => { if (micaLayer) micaTopColor(micaLayer).then((c) => c && setTitleBarColor(c)); }, 150);
-});
 function setMica(src, name) {
   const key = (src || "") + "|" + (src ? "" : name || "");
   if (key === micaKey) return;
@@ -467,65 +463,10 @@ function setMica(src, name) {
     : h("div.mica.none", { style: { "--h": tint } });
   const old = [...back.querySelectorAll(".mica")];
   back.append(layer);
-  micaLayer = src ? layer : null;
-  if (src) micaTopColor(layer).then((c) => { if (micaKey === key) setTitleBarColor(c || [5, 5, 7]); });
-  else setTitleBarColor(hslRgb(Number(tint), 0.45, 0.21));
   const done = () => old.forEach((el) => el.remove());
   if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
   layer.animate([{ opacity: 0, filter: "blur(90px) saturate(1.7) brightness(.8)" }, { opacity: 1, filter: "blur(44px) saturate(1.7) brightness(.95)" }],
     { duration: 900, easing: "cubic-bezier(.4, 0, .2, 1)" }).finished.then(done, done);
-}
-
-// The title bar is drawn by Edge in the page's theme colour: give it the
-// colour of the top of the window, so it melts into it instead of making a
-// black strip. Edge picks white or black for its title and buttons.
-function setTitleBarColor(rgb) {
-  const hex = "#" + rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
-  let m = document.querySelector('meta[name="theme-color"]');
-  if (!m) { m = h("meta", { name: "theme-color" }); document.head.append(m); }
-  m.setAttribute("content", hex);
-  // Edge ignores it in this mode: Swapr asks Windows 11 to paint the bar.
-  api("/api/titlebar", { color: hex }).catch(() => {});
-}
-// hsl → [r, g, b] (0–255)
-function hslRgb(hh, s, l) {
-  const a = s * Math.min(l, 1 - l);
-  const f = (n) => { const k = (n + hh / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
-  return [f(0), f(8), f(4)];
-}
-// The colour the top of the window shows. The card covers a box 128 % the
-// size of the window (centred), so only part of it is behind the top edge:
-// average that part (as the blur does), then saturate and darken it like the
-// background's filter and veil do.
-async function micaTopColor(img) {
-  try {
-    await img.decode();
-    const W = innerWidth, H = innerHeight, bw = W * 1.28, bh = H * 1.28;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    const k = Math.max(bw / iw, bh / ih);
-    const ox = (bw - iw * k) / 2, oy = (bh - ih * k) / 2;
-    const sx = Math.max(0, (0.14 * W - ox) / k), sw = Math.min(iw - sx, W / k);
-    const sy = Math.max(0, (0.14 * H - oy) / k - 44 / k), sh = Math.min(ih - sy, 88 / k + 1);
-    const c = document.createElement("canvas");
-    c.width = 32; c.height = 4;
-    const x = c.getContext("2d", { willReadFrequently: true });
-    x.drawImage(img, sx, sy, sw, sh, 0, 0, 32, 4);
-    const d = x.getImageData(0, 0, 32, 4).data;
-    let r = 0, g = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-    const n = d.length / 4;
-    [r, g, b] = [r / n, g / n, b / n];
-    const t = 1.7; // saturate(1.7), as in CSS
-    const sat = [
-      (0.213 + 0.787 * t) * r + (0.715 - 0.715 * t) * g + (0.072 - 0.072 * t) * b,
-      (0.213 - 0.213 * t) * r + (0.715 + 0.285 * t) * g + (0.072 - 0.072 * t) * b,
-      (0.213 - 0.213 * t) * r + (0.715 - 0.715 * t) * g + (0.072 + 0.928 * t) * b,
-    ];
-    const v = sat.map((u) => Math.round(Math.min(255, Math.max(0, u * 0.95 * 0.94)))); // brightness(.95), veil
-    return v;
-  } catch {
-    return null;
-  }
 }
 
 // The account's small picture: its square player card, its League icon in
@@ -1530,9 +1471,52 @@ for (const b of document.querySelectorAll("#launch button")) {
   });
 }
 
+// ---------- Swapr's own window (WebView2) ----------
+
+// In Swapr's own window there is no title bar: the header is where the window
+// is dragged from (a double click maximizes it), and the minimize / maximize /
+// close buttons sit at its end. In an Edge window (the fallback), Edge's own
+// title bar does all that and none of this shows.
+const nativeWin = window.chrome && window.chrome.webview;
+function setupWindowControls() {
+  if (!nativeWin) return;
+  document.body.classList.add("native");
+  const send = (m) => { try { nativeWin.postMessage(m); } catch { /* window closing */ } };
+  const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 12 12"); s.setAttribute("aria-hidden", "true"); s.innerHTML = d; return s; };
+  const MAX = '<rect x="1.5" y="1.5" width="9" height="9" rx="1.5"/>';
+  const RESTORE = '<rect x="1.5" y="3.5" width="7" height="7" rx="1.2"/><path d="M3.5 3.5V2.7c0-.7.5-1.2 1.2-1.2h4.6c.7 0 1.2.5 1.2 1.2v4.6c0 .7-.5 1.2-1.2 1.2h-.8"/>';
+  const maxBtn = h("button.winbtn", { type: "button", onclick: () => send("max") }, svg(MAX));
+  const group = h("div.winctl", {},
+    h("button.winbtn", { type: "button", onclick: () => send("min") }, svg('<path d="M2 6.5h8"/>')),
+    maxBtn,
+    h("button.winbtn.close", { type: "button", onclick: () => send("close") }, svg('<path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/>')));
+  $(".top-actions").append(group);
+  const label = (maximized) => {
+    const [m, r, c] = group.querySelectorAll("button");
+    m.title = t("winMin"); m.setAttribute("aria-label", t("winMin"));
+    r.title = t(maximized ? "winRestore" : "winMax"); r.setAttribute("aria-label", r.title);
+    c.title = t("winClose"); c.setAttribute("aria-label", t("winClose"));
+  };
+  let maximized = false;
+  label(false);
+  nativeWin.addEventListener("message", (e) => {
+    if (e.data !== "maximized" && e.data !== "restored") return;
+    maximized = e.data === "maximized";
+    document.body.classList.toggle("maximized", maximized);
+    maxBtn.replaceChildren(svg(maximized ? RESTORE : MAX));
+    label(maximized);
+  });
+  document.addEventListener("langchange", () => label(maximized));
+  // Drag the window by its header; a double click maximizes or restores it.
+  const top = $(".top");
+  top.addEventListener("pointerdown", (e) => { if (e.button === 0 && !e.target.closest("button")) send("drag"); });
+  top.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) send("max"); });
+}
+
 // ---------- Startup ----------
 
 applyStaticTexts();
+setupWindowControls();
 $("#add-btn").addEventListener("click", addAccount);
 $("#help-btn").addEventListener("click", showHelp);
 $("#settings-btn").addEventListener("click", showSettings);

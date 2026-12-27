@@ -23,8 +23,9 @@ import (
 // Fonctionnement :
 //  1. the .exe starts the engine and a small server on 127.0.0.1 (random port, secret token);
 //  2. it puts its icon next to the clock (tray.go) and opens the UI in a
-//     Microsoft Edge app window (no address bar, with a separate profile in
-//     %LocalAppData%\Swapr\Window);
+//     window of its own drawn by WebView2, the Edge engine built into Windows
+//     (appwindow_windows.go); if WebView2 is missing or fails, in a Microsoft
+//     Edge app window instead (separate profile in %LocalAppData%\Swapr\Window);
 //  3. closing the window keeps Swapr next to the clock; "Quit" in the icon's
 //     menu closes it for good.
 //
@@ -132,6 +133,11 @@ func main() {
 	url := "http://" + host + "/auth?t=" + token
 	ui := newUI(sw, token, host)
 	windows := &appWindows{url: url, local: local, ui: ui}
+	if os.Getenv("SWAPR_EDGE_WINDOW") == "" {
+		if aw, err := newAppWindow(url, local); err == nil {
+			windows.native = aw
+		}
+	}
 
 	// The icon next to the clock. Without it (it should not happen), Swapr
 	// closes with its window, as it used to.
@@ -141,7 +147,6 @@ func main() {
 		Switch:   func(id string) { jumpSwitch(url, id, askYesNo, tellBox) },
 	})
 	ui.OnShow = windows.show
-	ui.OnTitleColor = paintTitleBar
 	ui.OnRestart = func() { // after a one-click update: start the new .exe, quit this one
 		exe, err := sw.executable()
 		if err == nil {
@@ -243,14 +248,17 @@ func windowMissing() string {
 		"The Swapr window did not open.\n\nCheck that Microsoft Edge is installed, then start the app again.")
 }
 
-// appWindows opens Swapr's window, or brings it to the front if it is open.
+// appWindows opens Swapr's window, or brings it to the front if it is open:
+// its own window (WebView2) if it can, else an Edge app window.
 type appWindows struct {
 	url, local string
 	ui         *UI
+	native     *appWindow // nil: no WebView2 on this PC
 
-	mu     sync.Mutex
-	opened time.Time     // last time a window was asked for
-	procs  []*os.Process // Edge processes started by Swapr (separate profile)
+	mu         sync.Mutex
+	opened     time.Time     // last time a window was asked for
+	procs      []*os.Process // Edge processes started by Swapr (separate profile)
+	nativeDown bool          // its own window failed: Edge for the rest of the session
 }
 
 func (w *appWindows) show() {
@@ -268,6 +276,28 @@ func (w *appWindows) show() {
 
 func (w *appWindows) open() error {
 	place := screenUnderMouse()
+	w.mu.Lock()
+	native := w.native != nil && !w.nativeDown
+	w.opened = time.Now()
+	w.mu.Unlock()
+	if native {
+		w.native.open(place, func(err error) {
+			if err == nil {
+				return
+			}
+			w.mu.Lock()
+			w.nativeDown = true
+			w.mu.Unlock()
+			w.native.logf("Edge window instead")
+			_ = w.openEdge(place)
+		})
+		return nil
+	}
+	return w.openEdge(place)
+}
+
+// openEdge opens the UI in an Edge app window.
+func (w *appWindows) openEdge(place placement) error {
 	p, err := openWindow(w.url, w.local, place)
 	if err != nil {
 		return err
@@ -282,8 +312,12 @@ func (w *appWindows) open() error {
 	return nil
 }
 
-// close ends the Edge processes Swapr started (only its separate profile).
+// close closes Swapr's window, and ends the Edge processes Swapr started
+// (only its separate profile).
 func (w *appWindows) close() {
+	if w.native != nil {
+		w.native.close()
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for _, p := range w.procs {

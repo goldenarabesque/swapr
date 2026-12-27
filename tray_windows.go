@@ -459,7 +459,10 @@ var (
 		}
 		var buf [64]uint16
 		n, _, _ := procGetClassNameW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-		if syscall.UTF16ToString(buf[:n]) != "Chrome_WidgetWin_1" { // Edge and Chrome windows
+		switch syscall.UTF16ToString(buf[:n]) {
+		case appWindowClass: // Swapr's own window
+		case "Chrome_WidgetWin_1": // Edge and Chrome windows
+		default:
 			return 1
 		}
 		n, _, _ = procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))

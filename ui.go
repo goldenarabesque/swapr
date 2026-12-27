@@ -50,9 +50,6 @@ type UI struct {
 	// OnRestart starts the updated Swapr.exe and quits this one (after a
 	// one-click update). Set before serving.
 	OnRestart func()
-	// OnTitleColor gives the window's title bar a colour (the top of the
-	// page's), on Windows 11.
-	OnTitleColor func(titleColor)
 }
 
 func newUI(sw *Switcher, token, host string) *UI {
@@ -200,22 +197,6 @@ func (u *UI) Handler() http.Handler {
 		if err := u.sw.ReportBug(); err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, apiResponse{Error: err.Error()})
 			return
-		}
-		writeJSON(w, http.StatusOK, apiResponse{OK: true})
-	}))
-	mux.HandleFunc("/api/titlebar", u.guard(true, func(w http.ResponseWriter, r *http.Request) {
-		var req apiRequest
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
-			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("requête invalide", "invalid request")})
-			return
-		}
-		c, ok := parseHexColor(req.Color)
-		if !ok {
-			writeJSON(w, http.StatusBadRequest, apiResponse{Error: L("couleur invalide", "invalid colour")})
-			return
-		}
-		if u.OnTitleColor != nil {
-			go u.OnTitleColor(c)
 		}
 		writeJSON(w, http.StatusOK, apiResponse{OK: true})
 	}))
@@ -373,44 +354,6 @@ type apiRequest struct {
 	Game        string   `json:"game"`   // "valorant" or "lol" (stats)
 	Region      string   `json:"region"` // League of Legends server
 	Anyway      bool     `json:"anyway"` // switch even if the account is in use elsewhere
-	Color       string   `json:"color"`  // "#rrggbb", for the title bar
-}
-
-// titleColor: the colour of the window's title bar.
-type titleColor struct{ R, G, B uint8 }
-
-// parseHexColor reads "#rrggbb".
-func parseHexColor(s string) (titleColor, bool) {
-	if len(s) != 7 || s[0] != '#' {
-		return titleColor{}, false
-	}
-	var v [3]uint8
-	for i := range v {
-		hi, ok1 := hexDigit(s[1+2*i])
-		lo, ok2 := hexDigit(s[2+2*i])
-		if !ok1 || !ok2 {
-			return titleColor{}, false
-		}
-		v[i] = hi<<4 | lo
-	}
-	return titleColor{v[0], v[1], v[2]}, true
-}
-
-func hexDigit(c byte) (uint8, bool) {
-	switch {
-	case c >= '0' && c <= '9':
-		return c - '0', true
-	case c >= 'a' && c <= 'f':
-		return c - 'a' + 10, true
-	case c >= 'A' && c <= 'F':
-		return c - 'A' + 10, true
-	}
-	return 0, false
-}
-
-// light: a colour bright enough to need dark text (relative luminance).
-func (c titleColor) light() bool {
-	return 0.2126*float64(c.R)+0.7152*float64(c.G)+0.0722*float64(c.B) > 150
 }
 
 type apiResponse struct {
