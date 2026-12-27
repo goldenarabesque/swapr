@@ -3,6 +3,7 @@ package main
 import (
 	"image/png"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf16"
@@ -23,18 +24,27 @@ type trayActions struct {
 	Switch   func(id string) // switch to an account
 }
 
+// The menu's commands.
+const (
+	cmdOpen     = 1
+	cmdQuit     = 2
+	cmdSettings = 3
+	cmdAccount  = 100 // + index of the account
+)
+
 type trayAccount struct {
 	ID      string
 	Name    string
+	CardID  string
 	Current bool
 	Pixels  []byte // n×n premultiplied BGRA, top row first (menu bitmap); nil = none
 }
 
-// trayCards caches the menu pictures, by card ID and size.
+// trayCards caches the menu pictures, by card ID and size (the standard
+// menu's size, and the glass menu's at the screen's scale).
 type trayCards struct {
-	mu   sync.Mutex
-	size int
-	px   map[string][]byte
+	mu sync.Mutex
+	px map[string][]byte
 }
 
 func (c *trayCards) get(s *Switcher, cardID string, n int) []byte {
@@ -43,10 +53,11 @@ func (c *trayCards) get(s *Switcher, cardID string, n int) []byte {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.size != n || c.px == nil {
-		c.size, c.px = n, map[string][]byte{}
+	if c.px == nil || len(c.px) > 256 {
+		c.px = map[string][]byte{}
 	}
-	if px, ok := c.px[cardID]; ok {
+	key := cardID + "/" + strconv.Itoa(n)
+	if px, ok := c.px[key]; ok {
 		return px
 	}
 	p, ok := s.CardImage(cardID, "small")
@@ -60,11 +71,11 @@ func (c *trayCards) get(s *Switcher, cardID string, n int) []byte {
 	img, err := png.Decode(f)
 	f.Close()
 	if err != nil {
-		c.px[cardID] = nil
+		c.px[key] = nil
 		return nil
 	}
 	px := premultiply(roundedThumb(img, n))
-	c.px[cardID] = px
+	c.px[key] = px
 	return px
 }
 
@@ -84,7 +95,7 @@ func (s *Switcher) trayAccounts(cards *trayCards, n int) []trayAccount {
 	current := s.CurrentID()
 	out := make([]trayAccount, 0, len(accounts))
 	for _, a := range accounts {
-		out = append(out, trayAccount{ID: a.ID, Name: a.Name, Current: a.ID == current, Pixels: cards.get(s, a.CardID, n)})
+		out = append(out, trayAccount{ID: a.ID, Name: a.Name, CardID: a.CardID, Current: a.ID == current, Pixels: cards.get(s, a.CardID, n)})
 	}
 	return out
 }

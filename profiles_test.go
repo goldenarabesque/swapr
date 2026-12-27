@@ -151,3 +151,86 @@ func TestClientLoLParSonLockfile(t *testing.T) {
 		t.Fatal("rien n'écoute : erreur attendue")
 	}
 }
+
+func TestFondDeProfilLoL(t *testing.T) {
+	e := newEnv(t)
+	e.install("league_of_legends")
+	e.loginPSL("aaaa-1111-aaaa", "A1", "Bonk#king")
+	_, err := e.sw.SaveCurrent("", false)
+	must(t, err)
+	oldIcon, oldBg := fetchLolIcon, fetchLolBackground
+	var asked []int
+	fetchLolIcon = func(string, int) ([]byte, error) { return []byte("\xff\xd8\xff\xe0 icon"), nil }
+	fetchLolBackground = func(dir string, skin int) ([]byte, error) {
+		asked = append(asked, skin)
+		return []byte("\xff\xd8\xff\xe0 splash"), nil
+	}
+	t.Cleanup(func() { fetchLolIcon, fetchLolBackground = oldIcon, oldBg })
+
+	e.sys.procs["leagueclientux.exe"] = true
+	e.sys.lol = &lolProfile{PUUID: "aaaa-1111-aaaa", Level: 210, Icon: 4567, Background: 103015}
+	if !e.sw.refreshProfiles(false) {
+		t.Fatal("le fond de profil doit être pris en compte")
+	}
+	if a := e.accountByName("Bonk#king"); a.LolBg != 103015 {
+		t.Fatalf("compte : %+v", a)
+	}
+	if st := e.sw.Status(); st.Accounts[0].LolBanner != "/api/lol-bg/103015" {
+		t.Fatalf("fond dans la vue : %+v", st.Accounts[0])
+	}
+	if p, ok := e.sw.LolBackgroundImage("103015"); !ok || !fileExists(p) {
+		t.Fatal("le fond doit être gardé pour quand le client est fermé")
+	}
+	for _, bad := range []string{"../x", "0", "999", "-103015", "103015a", "0103015"} {
+		if _, ok := e.sw.LolBackgroundImage(bad); ok {
+			t.Fatalf("fond %q accepté", bad)
+		}
+	}
+	if e.sw.refreshProfiles(false) || len(asked) != 1 {
+		t.Fatalf("rien de nouveau : fonds demandés %v", asked)
+	}
+	// Another background picked in the client.
+	e.sys.lol = &lolProfile{PUUID: "aaaa-1111-aaaa", Level: 210, Icon: 4567, Background: 222037}
+	if !e.sw.refreshProfiles(false) || e.accountByName("Bonk#king").LolBg != 222037 || len(asked) != 2 {
+		t.Fatalf("nouveau fond : %+v, demandés %v", e.accountByName("Bonk#king"), asked)
+	}
+	// None picked: no picture, the VALORANT card stays.
+	e.sys.lol = &lolProfile{PUUID: "aaaa-1111-aaaa", Level: 210, Icon: 4567}
+	if !e.sw.refreshProfiles(false) || e.sw.Status().Accounts[0].LolBanner != "" {
+		t.Fatal("sans fond choisi, pas d'image LoL")
+	}
+}
+
+func TestFondDeProfilLoLDepuisLeClient(t *testing.T) {
+	for _, c := range []struct {
+		body string
+		want int
+	}{
+		{`{"backgroundSkinId":103015,"regalia":"{}"}`, 103015},
+		{`{"backgroundSkinId":1052}`, 1052},
+		{`{"backgroundSkinId":0}`, 0},
+		{`{"backgroundSkinId":12}`, 0},
+		{`{}`, 0},
+		{`nope`, 0},
+	} {
+		if got := lolBackgroundFromJSON([]byte(c.body)); got != c.want {
+			t.Errorf("%s → %d, attendu %d", c.body, got, c.want)
+		}
+	}
+	champ := []byte(`{"id":103,"skins":[
+		{"id":103000,"splashPath":"/lol-game-data/assets/v1/champion-splashes/103/103000.jpg"},
+		{"id":103015,"splashPath":"/lol-game-data/assets/v1/champion-splashes/103/103015.jpg"},
+		{"id":103099,"splashPath":"https://evil.example/x.jpg"},
+		{"id":103098,"splashPath":"/lol-game-data/assets/../../etc"},
+		{"id":103085,"splashPath":"/lol-game-data/assets/v1/champion-splashes/103/103085.jpg",
+		 "questSkinInfo":{"tiers":[{"id":103086,"splashPath":"/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Skin86/AhriLoadScreen_86.jpg"}]}}]}`)
+	for skin, want := range map[int]string{
+		103015: "/lol-game-data/assets/v1/champion-splashes/103/103015.jpg",
+		103086: "/lol-game-data/assets/ASSETS/Characters/Ahri/Skins/Skin86/AhriLoadScreen_86.jpg",
+		103099: "", 103098: "", 103001: "",
+	} {
+		if got := lolSplashPath(champ, skin); got != want {
+			t.Errorf("skin %d → %q, attendu %q", skin, got, want)
+		}
+	}
+}

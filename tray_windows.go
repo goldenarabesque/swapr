@@ -97,11 +97,6 @@ const (
 
 	swRestore = 9
 	asfwAny   = 0xFFFFFFFF
-
-	cmdOpen     = 1
-	cmdQuit     = 2
-	cmdSettings = 3
-	cmdAccount  = 100 // + index of the account
 )
 
 type wndClassEx struct {

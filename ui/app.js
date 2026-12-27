@@ -120,11 +120,11 @@ const TEXTS = {
     deleteBody: "Sa session enregistrée sera effacée. Pour le remettre, il faudra te reconnecter à ce compte.",
     deleted: "« %s » supprimé.",
     helpSteps: [["Connecte-toi dans le Riot Client en cochant ", "Rester connecté", ", puis clique sur Enregistrer."], ["Pour un autre compte : ", "Ajouter un compte", "."], ["Pour changer : ", "Jouer", " sur la carte du compte, un double-clic, ou Ctrl+1 à 9."], ["Pour changer l’ordre : fais glisser la poignée ", "⠿", " à gauche d’une carte."]],
-    helpNote: "Aucun mot de passe n’est stocké : les sessions sont chiffrées avec ta session Windows, et une copie de sécurité est faite avant chaque changement.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr met à jour la carte du compte connecté toutes les 30 secondes : rang, niveau, carte de joueur (image de valorant-api.com) ou icône LoL. Pour voir les infos LoL sur les cartes, choisis LoL en bas de la fenêtre.\n\nSi tes comptes sont amis entre eux, Swapr voit quand l’un d’eux est utilisé sur un autre appareil, et te prévient avant de changer.\n\nPour copier tes réglages VALORANT vers tes autres comptes : menu ⋯ du compte connecté.",
+    helpNote: "Aucun mot de passe n’est stocké : les sessions sont chiffrées avec ta session Windows, et une copie de sécurité est faite avant chaque changement.\n\nQuand VALORANT ou le client LoL est ouvert, Swapr met à jour la carte du compte connecté toutes les 30 secondes : rang, niveau, carte de joueur (image de valorant-api.com), ou icône et fond de profil LoL. Pour voir les infos LoL sur les cartes, choisis LoL en bas de la fenêtre.\n\nSi tes comptes sont amis entre eux, Swapr voit quand l’un d’eux est utilisé sur un autre appareil, et te prévient avant de changer.\n\nPour copier tes réglages VALORANT vers tes autres comptes : menu ⋯ du compte connecté.",
     helpNeverSignOut: "Ne clique jamais sur « Se déconnecter » dans Riot : passe toujours par Swapr.",
     disclaimer: "Swapr n’est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque officiellement impliqué dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.",
     justNow: "à l’instant", minAgo: "il y a %s min", hAgo: "il y a %s h", dAgo: "il y a %s j", never: "jamais",
-    level: "Niv. %s",
+    level: "Niveau %s",
     ranks: ["Non classé", "Fer", "Bronze", "Argent", "Or", "Platine", "Diamant", "Ascendant", "Immortel", "Radiant"],
     lolRanks: ["Fer", "Bronze", "Argent", "Or", "Platine", "Émeraude", "Diamant", "Maître", "Grand Maître", "Challenger"],
     lolIconOf: "Icône LoL de %s",
@@ -282,11 +282,11 @@ const TEXTS = {
     deleteBody: "Its saved session will be erased. To add it back, you’ll need to sign in to it again.",
     deleted: "“%s” deleted.",
     helpSteps: [["Sign in to the Riot Client with ", "Stay signed in", " checked, then click Save."], ["For another account: ", "Add an account", "."], ["To switch: ", "Play", " on the account’s card, a double-click, or Ctrl+1 to 9."], ["To reorder: drag the ", "⠿", " handle on the left of a card."]],
-    helpNote: "No password is stored: sessions are encrypted with your Windows session, and a backup is made before every switch.\n\nWhile VALORANT or the League client is open, Swapr updates the signed-in account’s card every 30 seconds: rank, level, player card (image from valorant-api.com) or League icon. To see League info on the cards, pick LoL at the bottom of the window.\n\nIf your accounts are friends with each other, Swapr sees when one of them is in use on another device, and asks before switching.\n\nTo copy your VALORANT settings to your other accounts: ⋯ menu of the signed-in account.",
+    helpNote: "No password is stored: sessions are encrypted with your Windows session, and a backup is made before every switch.\n\nWhile VALORANT or the League client is open, Swapr updates the signed-in account’s card every 30 seconds: rank, level, player card (image from valorant-api.com), or League icon and profile background. To see League info on the cards, pick LoL at the bottom of the window.\n\nIf your accounts are friends with each other, Swapr sees when one of them is in use on another device, and asks before switching.\n\nTo copy your VALORANT settings to your other accounts: ⋯ menu of the signed-in account.",
     helpNeverSignOut: "Never click “Sign out” in Riot: always switch through Swapr.",
     disclaimer: "Swapr isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
     justNow: "just now", minAgo: "%s min ago", hAgo: "%s h ago", dAgo: "%s d ago", never: "never",
-    level: "Lvl %s",
+    level: "Level %s",
     ranks: ["Unranked", "Iron", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Ascendant", "Immortal", "Radiant"],
     lolRanks: ["Iron", "Bronze", "Silver", "Gold", "Platinum", "Emerald", "Diamond", "Master", "Grandmaster", "Challenger"],
     lolIconOf: "%s’s LoL icon",
@@ -649,10 +649,13 @@ function renderHero() {
     setTimeout(() => hero.classList.remove("arriving"), 900);
   }
   heroKey = key;
-  setMica(acc ? acc.banner || acc.avatar || acc.lolAvatar : "", acc ? acc.name : s.riotId || "");
+  // With LoL picked, the League profile background (the skin splash art) when
+  // Swapr has seen it, else the VALORANT card.
+  const lolArt = acc && profileGame(acc) === "lol" && acc.lolBanner ? acc.lolBanner : "";
+  setMica(acc ? lolArt || acc.banner || acc.avatar || acc.lolAvatar : "", acc ? acc.name : s.riotId || "");
 
   if (acc) {
-    hero.append(cardArt("div.hero-banner", acc.name, acc.banner));
+    hero.append(cardArt("div.hero-banner" + (lolArt ? ".lol" : ""), acc.name, lolArt || acc.banner));
     hero.classList.add("has-banner");
     const pb = profileBits(acc);
     const act = state.activity ? presChip(isPlaying(state.activity) ? "game" : "live", activityText(state.activity), t("actActivityOf", acc.name)) : null;

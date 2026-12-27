@@ -37,9 +37,9 @@ var devProfiles = map[string]valProfile{
 
 // Fake League of Legends profiles.
 var devLolProfiles = map[string]lolProfile{
-	"a1b2c3d4-0000-4000-8000-000000000001": {Level: 287, Icon: 9001, Tier: "GOLD", Division: "II"},
-	"a1b2c3d4-0000-4000-8000-000000000002": {Level: 64, Icon: 9002, Tier: "PLATINUM", Division: "IV"},
-	"a1b2c3d4-0000-4000-8000-000000000004": {Level: 198, Icon: 9004, Tier: "EMERALD", Division: "III"},
+	"a1b2c3d4-0000-4000-8000-000000000001": {Level: 287, Icon: 9001, Tier: "GOLD", Division: "II", Background: 103015},
+	"a1b2c3d4-0000-4000-8000-000000000002": {Level: 64, Icon: 9002, Tier: "PLATINUM", Division: "IV", Background: 1052},
+	"a1b2c3d4-0000-4000-8000-000000000004": {Level: 198, Icon: 9004, Tier: "EMERALD", Division: "III", Background: 222037},
 }
 
 // devLolIcon draws a fake round "profile icon".
@@ -61,6 +61,39 @@ func devLolIcon(_ string, icon int) ([]byte, error) {
 			wave := 0.5 + 0.5*math.Sin(float64(x)/7-float64(y)/11)
 			mix := func(a, b uint8) uint8 { return uint8(math.Min(255, (float64(a)*(1-t)+float64(b)*t)*(0.85+0.15*wave))) }
 			img.Set(x, y, color.RGBA{mix(pal[0].R, pal[1].R), mix(pal[0].G, pal[1].G), mix(pal[0].B, pal[1].B), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// devLolBackground draws a fake "splash art": a glowing figure on a sky.
+func devLolBackground(_ string, skin int) ([]byte, error) {
+	const w, hgt = 640, 360
+	skies := map[int][3]color.RGBA{
+		103015: {{250, 170, 90, 255}, {120, 40, 110, 255}, {255, 230, 200, 255}},
+		1052:   {{90, 160, 255, 255}, {30, 20, 80, 255}, {200, 240, 255, 255}},
+		222037: {{90, 230, 170, 255}, {10, 40, 60, 255}, {230, 255, 220, 255}},
+	}
+	pal, ok := skies[skin]
+	if !ok {
+		pal = skies[103015]
+	}
+	img := image.NewRGBA(image.Rect(0, 0, w, hgt))
+	for y := 0; y < hgt; y++ {
+		for x := 0; x < w; x++ {
+			t := float64(y) / hgt
+			glow := math.Max(0, 1-math.Hypot(float64(x-w/2)/150, float64(y-hgt*2/5)/120))
+			ray := 0.5 + 0.5*math.Sin(math.Atan2(float64(y-hgt*2/5), float64(x-w/2))*9)
+			mix := func(a, b, c uint8) uint8 {
+				v := float64(a)*(1-t) + float64(b)*t
+				v = v*(1-glow*0.8) + float64(c)*glow*0.8 + 18*ray*(1-t)
+				return uint8(math.Min(255, v))
+			}
+			img.Set(x, y, color.RGBA{mix(pal[0].R, pal[1].R, pal[2].R), mix(pal[0].G, pal[1].G, pal[2].G), mix(pal[0].B, pal[1].B, pal[2].B), 255})
 		}
 	}
 	var buf bytes.Buffer
@@ -262,6 +295,7 @@ func main() {
 	version = "v1.0.0"
 	fetchCardImage = devArt
 	fetchLolIcon = devLolIcon
+	fetchLolBackground = devLolBackground
 	// One-click update: a fake v1.0.4 "Swapr.exe", with matching digests.
 	fakeExe := append([]byte("MZ"), bytes.Repeat([]byte{0x90}, 2<<20)...)
 	fakeSum := sha256.Sum256(fakeExe)
@@ -373,9 +407,14 @@ func main() {
 				a.SignedOut = true
 			}
 			if p, ok := devLolProfiles[a.PUUID]; ok && os.Getenv("DEV_NOLOLDATA") != "1" {
-				a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision = p.Level, p.Icon, p.Tier, p.Division
+				a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision, a.LolBg = p.Level, p.Icon, p.Tier, p.Division, p.Background
 				if data, err := devLolIcon("", p.Icon); err == nil {
 					if path, ok := sw.store.lolIconPath(p.Icon); ok {
+						_ = os.WriteFile(path, data, 0o644)
+					}
+				}
+				if data, err := devLolBackground("", p.Background); err == nil {
+					if path, ok := sw.store.lolBgPath(p.Background); ok {
 						_ = os.WriteFile(path, data, 0o644)
 					}
 				}

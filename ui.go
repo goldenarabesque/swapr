@@ -236,20 +236,13 @@ func (u *UI) Handler() http.Handler {
 			}()
 		}
 	}))
+	mux.HandleFunc("/api/lol-bg/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
+		p, ok := u.sw.LolBackgroundImage(strings.TrimPrefix(r.URL.Path, "/api/lol-bg/"))
+		serveKeptImage(w, r, p, ok)
+	}))
 	mux.HandleFunc("/api/lol-icon/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
 		p, ok := u.sw.LolIconImage(strings.TrimPrefix(r.URL.Path, "/api/lol-icon/"))
-		if !ok {
-			http.NotFound(w, r)
-			return
-		}
-		data, err := os.ReadFile(p)
-		if err != nil || !isImage(data) {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", http.DetectContentType(data))
-		w.Header().Set("Cache-Control", "private, max-age=86400")
-		_, _ = w.Write(data)
+		serveKeptImage(w, r, p, ok)
 	}))
 	mux.HandleFunc("/api/card/", u.guard(false, func(w http.ResponseWriter, r *http.Request) {
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/card/"), "/")
@@ -400,6 +393,23 @@ func (u *UI) op(f func(apiRequest) (Result, error)) http.HandlerFunc {
 			writeJSON(w, http.StatusOK, apiResponse{OK: true, Message: res.Message, Warning: res.Warning})
 		}
 	}
+}
+
+// serveKeptImage sends a picture Swapr keeps (League icon or background),
+// only if it really is a JPEG or PNG.
+func serveKeptImage(w http.ResponseWriter, r *http.Request, p string, ok bool) {
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := os.ReadFile(p)
+	if err != nil || !isImage(data) {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", http.DetectContentType(data))
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = w.Write(data)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

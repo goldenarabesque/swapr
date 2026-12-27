@@ -214,6 +214,7 @@ type AccountView struct {
 	Avatar    string    `json:"avatar,omitempty"`    // square player-card image
 	Banner    string    `json:"banner,omitempty"`    // wide banner
 	LolAvatar string    `json:"lolAvatar,omitempty"` // League of Legends profile icon
+	LolBanner string    `json:"lolBanner,omitempty"` // League of Legends profile background
 	Elsewhere *Activity `json:"elsewhere,omitempty"` // in use on another device (friends list)
 	Tracker   bool      `json:"tracker,omitempty"`   // a tracker.gg profile can be opened
 
@@ -255,6 +256,9 @@ func (s *Switcher) view(a Account) AccountView {
 	}
 	if p, ok := s.store.lolIconPath(a.LolIcon); ok && fileExists(p) {
 		v.LolAvatar = "/api/lol-icon/" + strconv.Itoa(a.LolIcon)
+	}
+	if p, ok := s.store.lolBgPath(a.LolBg); ok && fileExists(p) {
+		v.LolBanner = "/api/lol-bg/" + strconv.Itoa(a.LolBg)
 	}
 	_, v.Tracker = trackerURL(riotIDOf(a))
 	s.settingsView(&v)

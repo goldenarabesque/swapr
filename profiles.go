@@ -95,6 +95,9 @@ func (s *Switcher) refreshProfiles(kicked bool) bool {
 			if hasLol && s.ensureLolIcon(dir, lp.Icon) {
 				iconNew = true
 			}
+			if hasLol && s.ensureLolBackground(dir, lp.Background) {
+				iconNew = true
+			}
 		}
 	}
 
@@ -151,14 +154,14 @@ func sameActivities(a, b map[string]Activity) bool {
 	return true
 }
 
-// applyLolProfile records an account's League level, icon and rank.
-// s.mu is held. It reports whether something changed.
+// applyLolProfile records an account's League level, icon, rank and profile
+// background. s.mu is held. It reports whether something changed.
 func (s *Switcher) applyLolProfile(idx int, p lolProfile) bool {
 	a := &s.store.data.Accounts[idx]
-	if p.Level == a.LolLevel && p.Icon == a.LolIcon && p.Tier == a.LolTier && p.Division == a.LolDivision {
+	if p.Level == a.LolLevel && p.Icon == a.LolIcon && p.Tier == a.LolTier && p.Division == a.LolDivision && p.Background == a.LolBg {
 		return false
 	}
-	a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision = p.Level, p.Icon, p.Tier, p.Division
+	a.LolLevel, a.LolIcon, a.LolTier, a.LolDivision, a.LolBg = p.Level, p.Icon, p.Tier, p.Division, p.Background
 	_ = s.store.save()
 	return true
 }
@@ -176,6 +179,29 @@ func (s *Switcher) ensureLolIcon(lolDir string, icon int) bool {
 		return false
 	}
 	return writeFileAtomic(p, data) == nil
+}
+
+// ensureLolBackground keeps a copy of the profile background, like the icon.
+func (s *Switcher) ensureLolBackground(lolDir string, skin int) bool {
+	p, ok := s.store.lolBgPath(skin)
+	if !ok || fileExists(p) {
+		return false
+	}
+	data, err := fetchLolBackground(lolDir, skin)
+	if err != nil || !isImage(data) {
+		return false
+	}
+	return writeFileAtomic(p, data) == nil
+}
+
+// LolBackgroundImage returns the path of a kept League profile background.
+func (s *Switcher) LolBackgroundImage(skin string) (string, bool) {
+	n, err := strconv.Atoi(skin)
+	if err != nil || strconv.Itoa(n) != skin {
+		return "", false
+	}
+	p, ok := s.store.lolBgPath(n)
+	return p, ok && fileExists(p)
 }
 
 // LolIconImage returns the path of a kept League profile icon.

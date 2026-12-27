@@ -38,6 +38,7 @@ type Account struct {
 	// League of Legends profile, updated while its client is open (lolclient.go).
 	LolLevel    int    `json:"lolLevel,omitempty"`
 	LolIcon     int    `json:"lolIcon,omitempty"`
+	LolBg       int    `json:"lolBg,omitempty"` // League profile background (skin ID)
 	LolTier     string `json:"lolTier,omitempty"`
 	LolDivision string `json:"lolDivision,omitempty"`
 
@@ -120,6 +121,14 @@ func (s *Store) lolIconPath(icon int) (string, bool) {
 		return "", false
 	}
 	return filepath.Join(s.cardsDir(), fmt.Sprintf("lol-%d.img", icon)), true
+}
+
+// lolBgPath: a League of Legends profile background (skin splash art).
+func (s *Store) lolBgPath(skin int) (string, bool) {
+	if !validSkinID(skin) {
+		return "", false
+	}
+	return filepath.Join(s.cardsDir(), fmt.Sprintf("lol-bg-%d.img", skin)), true
 }
 
 func (s *Store) cardPath(cardID, kind string) (string, bool) {
