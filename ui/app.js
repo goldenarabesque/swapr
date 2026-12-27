@@ -468,8 +468,8 @@ function setMica(src, name) {
   const old = [...back.querySelectorAll(".mica")];
   back.append(layer);
   micaLayer = src ? layer : null;
-  if (src) micaTopColor(layer).then((c) => { if (micaKey === key) setTitleBarColor(c || "#050507"); });
-  else setTitleBarColor(`hsl(${tint}, 45%, 21%)`);
+  if (src) micaTopColor(layer).then((c) => { if (micaKey === key) setTitleBarColor(c || [5, 5, 7]); });
+  else setTitleBarColor(hslRgb(Number(tint), 0.45, 0.21));
   const done = () => old.forEach((el) => el.remove());
   if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
   layer.animate([{ opacity: 0, filter: "blur(90px) saturate(1.7) brightness(.8)" }, { opacity: 1, filter: "blur(44px) saturate(1.7) brightness(.95)" }],
@@ -479,10 +479,19 @@ function setMica(src, name) {
 // The title bar is drawn by Edge in the page's theme colour: give it the
 // colour of the top of the window, so it melts into it instead of making a
 // black strip. Edge picks white or black for its title and buttons.
-function setTitleBarColor(css) {
+function setTitleBarColor(rgb) {
+  const hex = "#" + rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
   let m = document.querySelector('meta[name="theme-color"]');
   if (!m) { m = h("meta", { name: "theme-color" }); document.head.append(m); }
-  m.setAttribute("content", css);
+  m.setAttribute("content", hex);
+  // Edge ignores it in this mode: Swapr asks Windows 11 to paint the bar.
+  api("/api/titlebar", { color: hex }).catch(() => {});
+}
+// hsl → [r, g, b] (0–255)
+function hslRgb(hh, s, l) {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => { const k = (n + hh / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+  return [f(0), f(8), f(4)];
 }
 // The colour the top of the window shows. The card covers a box 128 % the
 // size of the window (centred), so only part of it is behind the top edge:
@@ -513,7 +522,7 @@ async function micaTopColor(img) {
       (0.213 - 0.213 * t) * r + (0.715 - 0.715 * t) * g + (0.072 + 0.928 * t) * b,
     ];
     const v = sat.map((u) => Math.round(Math.min(255, Math.max(0, u * 0.95 * 0.94)))); // brightness(.95), veil
-    return `rgb(${v[0]}, ${v[1]}, ${v[2]})`;
+    return v;
   } catch {
     return null;
   }

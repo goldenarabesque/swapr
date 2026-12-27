@@ -141,6 +141,7 @@ func main() {
 		Switch:   func(id string) { jumpSwitch(url, id, askYesNo, tellBox) },
 	})
 	ui.OnShow = windows.show
+	ui.OnTitleColor = paintTitleBar
 	ui.OnRestart = func() { // after a one-click update: start the new .exe, quit this one
 		exe, err := sw.executable()
 		if err == nil {
