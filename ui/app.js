@@ -447,6 +447,13 @@ function cardArt(sel, name, src, ambient = false) {
 // account's colours melt in over the old ones (the old layer goes once the
 // new one is in), so a switch recolours the window instead of cutting.
 let micaKey = null;
+let micaLayer = null;
+// Which part of the card is behind the top edge depends on the window's size.
+let titleTimer = 0;
+addEventListener("resize", () => {
+  clearTimeout(titleTimer);
+  titleTimer = setTimeout(() => { if (micaLayer) micaTopColor(micaLayer).then((c) => c && setTitleBarColor(c)); }, 150);
+});
 function setMica(src, name) {
   const key = (src || "") + "|" + (src ? "" : name || "");
   if (key === micaKey) return;
@@ -460,10 +467,56 @@ function setMica(src, name) {
     : h("div.mica.none", { style: { "--h": tint } });
   const old = [...back.querySelectorAll(".mica")];
   back.append(layer);
+  micaLayer = src ? layer : null;
+  if (src) micaTopColor(layer).then((c) => { if (micaKey === key) setTitleBarColor(c || "#050507"); });
+  else setTitleBarColor(`hsl(${tint}, 45%, 21%)`);
   const done = () => old.forEach((el) => el.remove());
   if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
   layer.animate([{ opacity: 0, filter: "blur(90px) saturate(1.7) brightness(.8)" }, { opacity: 1, filter: "blur(44px) saturate(1.7) brightness(.95)" }],
     { duration: 900, easing: "cubic-bezier(.4, 0, .2, 1)" }).finished.then(done, done);
+}
+
+// The title bar is drawn by Edge in the page's theme colour: give it the
+// colour of the top of the window, so it melts into it instead of making a
+// black strip. Edge picks white or black for its title and buttons.
+function setTitleBarColor(css) {
+  let m = document.querySelector('meta[name="theme-color"]');
+  if (!m) { m = h("meta", { name: "theme-color" }); document.head.append(m); }
+  m.setAttribute("content", css);
+}
+// The colour the top of the window shows. The card covers a box 128 % the
+// size of the window (centred), so only part of it is behind the top edge:
+// average that part (as the blur does), then saturate and darken it like the
+// background's filter and veil do.
+async function micaTopColor(img) {
+  try {
+    await img.decode();
+    const W = innerWidth, H = innerHeight, bw = W * 1.28, bh = H * 1.28;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const k = Math.max(bw / iw, bh / ih);
+    const ox = (bw - iw * k) / 2, oy = (bh - ih * k) / 2;
+    const sx = Math.max(0, (0.14 * W - ox) / k), sw = Math.min(iw - sx, W / k);
+    const sy = Math.max(0, (0.14 * H - oy) / k - 44 / k), sh = Math.min(ih - sy, 88 / k + 1);
+    const c = document.createElement("canvas");
+    c.width = 32; c.height = 4;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, sx, sy, sw, sh, 0, 0, 32, 4);
+    const d = x.getImageData(0, 0, 32, 4).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4;
+    [r, g, b] = [r / n, g / n, b / n];
+    const t = 1.7; // saturate(1.7), as in CSS
+    const sat = [
+      (0.213 + 0.787 * t) * r + (0.715 - 0.715 * t) * g + (0.072 - 0.072 * t) * b,
+      (0.213 - 0.213 * t) * r + (0.715 + 0.285 * t) * g + (0.072 - 0.072 * t) * b,
+      (0.213 - 0.213 * t) * r + (0.715 - 0.715 * t) * g + (0.072 + 0.928 * t) * b,
+    ];
+    const v = sat.map((u) => Math.round(Math.min(255, Math.max(0, u * 0.95 * 0.94)))); // brightness(.95), veil
+    return `rgb(${v[0]}, ${v[1]}, ${v[2]})`;
+  } catch {
+    return null;
+  }
 }
 
 // The account's small picture: its square player card, its League icon in
