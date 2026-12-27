@@ -14,9 +14,10 @@ import (
 // The glass menu on screen (see traymenu.go for what it shows). A small popup
 // window with the system's "transient" backdrop (the frosted desktop, as
 // Windows 11 menus have), dark, with rounded corners. Swapr paints it into a
-// 32-bit buffer (traymenu.go), then Windows draws the words over it with
-// their transparency kept (DrawThemeTextEx, DTT_COMPOSITED). It runs its own
-// message loop, like TrackPopupMenu, and returns the chosen command.
+// 32-bit buffer (traymenu.go). The words are drawn by Windows 4× bigger, then
+// shrunk (menuTextLayer): smooth like the window's text, and laid over the
+// glass with their transparency. It runs its own message loop, like
+// TrackPopupMenu, and returns the chosen command.
 //
 // The backdrop needs Windows 11 22H2 (build 22621); before that, or if
 // anything fails, the standard menu is used. SWAPR_NATIVE_MENU=1 forces it.
@@ -32,9 +33,12 @@ var (
 	procCreateFontW                  = gdi32.NewProc("CreateFontW")
 	procSelectObject                 = gdi32.NewProc("SelectObject")
 	procGetTextExtentPoint32W        = gdi32.NewProc("GetTextExtentPoint32W")
-	procOpenThemeData                = uxtheme.NewProc("OpenThemeData")
-	procCloseThemeData               = uxtheme.NewProc("CloseThemeData")
-	procDrawThemeTextEx              = uxtheme.NewProc("DrawThemeTextEx")
+	procDrawTextW                    = user32.NewProc("DrawTextW")
+	procCreateCompatibleDC           = gdi32.NewProc("CreateCompatibleDC")
+	procDeleteDC                     = gdi32.NewProc("DeleteDC")
+	procSetBkMode                    = gdi32.NewProc("SetBkMode")
+	procSetTextColor                 = gdi32.NewProc("SetTextColor")
+	procGdiFlush                     = gdi32.NewProc("GdiFlush")
 	procBufferedPaintInit            = uxtheme.NewProc("BufferedPaintInit")
 	procBufferedPaintUnInit          = uxtheme.NewProc("BufferedPaintUnInit")
 	procBeginBufferedPaint           = uxtheme.NewProc("BeginBufferedPaint")
@@ -79,8 +83,7 @@ const (
 
 	bpbfTopDownDIB = 2
 	bppfErase      = 0x1
-	dttTextColor   = 0x1
-	dttComposited  = 0x2000
+	bkTransparent  = 1
 	dtRight        = 0x2
 	dtVCenter      = 0x4
 	dtSingleLine   = 0x20
@@ -107,24 +110,6 @@ type bpPaintParams struct {
 	pBlendFunc uintptr
 }
 
-type dttOpts struct {
-	dwSize          uint32
-	dwFlags         uint32
-	crText          uint32
-	crBorder        uint32
-	crShadow        uint32
-	iTextShadowType int32
-	ptShadowOffset  point
-	iBorderSize     int32
-	iFontPropID     int32
-	iColorPropID    int32
-	iStateID        int32
-	fApplyOverlay   int32
-	iGlowSize       int32
-	pfnCallback     uintptr
-	lParam          uintptr
-}
-
 type trackMouseEvent struct {
 	cbSize      uint32
 	dwFlags     uint32
@@ -138,13 +123,12 @@ type glassMenu struct {
 	hwnd     uintptr
 	layout   *menuLayout
 	tint     []byte
-	texts    []menuText
+	words    []byte // the words, premultiplied, at the menu's size
 	hover    int
 	tracking bool
 	done     bool
 	result   uint32
-	theme    uintptr
-	fonts    [4]uintptr // normal, semibold, small, title
+	fonts    [4]uintptr // normal, semibold, small, title (4× bigger: see menuTextLayer)
 }
 
 // menuLog: what happened when the glass menu was asked for, in
@@ -185,7 +169,7 @@ func glassMenuSupported() error {
 	if b := windowsBuild(); b < 22621 {
 		return fmt.Errorf("Windows build %d (the backdrop needs 22621)", b)
 	}
-	for _, p := range []*syscall.LazyProc{procDrawThemeTextEx, procBeginBufferedPaint, procGetBufferedPaintBits, procDwmSetWindowAttribute, procDwmExtendFrameIntoClientArea} {
+	for _, p := range []*syscall.LazyProc{procDrawTextW, procBeginBufferedPaint, procGetBufferedPaintBits, procDwmSetWindowAttribute, procDwmExtendFrameIntoClientArea} {
 		if err := p.Find(); err != nil {
 			return err
 		}
@@ -276,13 +260,14 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	scale := float64(dpi) / 96
 
 	m := &glassMenu{hover: -1}
+	big := func(px float64) int { return dip(px*menuTextScale, scale) }
 	if loadMenuFonts() { // Inter looks bigger than Segoe UI at the same size: a point less
-		m.fonts = [4]uintptr{makeFont(dip(13, scale), fwNormal, "Inter"), makeFont(dip(13, scale), fwSemibold, "Inter SemiBold"),
-			makeFont(dip(11, scale), fwNormal, "Inter"), makeFont(dip(14, scale), fwSemibold, "Inter Display SemiBold")}
+		m.fonts = [4]uintptr{makeFont(big(13), fwNormal, "Inter"), makeFont(big(13), fwSemibold, "Inter SemiBold"),
+			makeFont(big(11), fwNormal, "Inter"), makeFont(big(14), fwSemibold, "Inter Display SemiBold")}
 	} else {
 		face := "Segoe UI Variable Text"
-		m.fonts = [4]uintptr{makeFont(dip(14, scale), fwNormal, face), makeFont(dip(14, scale), fwSemibold, face),
-			makeFont(dip(12, scale), fwNormal, face), makeFont(dip(15, scale), fwSemibold, face)}
+		m.fonts = [4]uintptr{makeFont(big(14), fwNormal, face), makeFont(big(14), fwSemibold, face),
+			makeFont(big(12), fwNormal, face), makeFont(big(15), fwSemibold, face)}
 	}
 	defer func() {
 		for _, f := range m.fonts {
@@ -308,7 +293,7 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 		if len(w) > 1 {
 			procGetTextExtentPoint32W.Call(screen, uintptr(unsafe.Pointer(&w[0])), uintptr(len(w)-1), uintptr(unsafe.Pointer(&sz)))
 		}
-		return int(sz.cx)
+		return (int(sz.cx) + menuTextScale - 1) / menuTextScale
 	}
 	rows := buildMenuRows(accounts)
 	m.layout = layoutMenu(rows, scale, measure)
@@ -330,7 +315,9 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 		}
 	}
 	m.tint = menuTint(card, cardN, l.w, l.h)
-	m.texts = l.texts()
+	if m.words = m.drawWords(); m.words == nil {
+		return fail("words", "GDI")
+	}
 
 	// Above the mouse (the taskbar is usually below), inside the screen.
 	work := mi.work
@@ -366,12 +353,6 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	}
 	m.hwnd = hwnd
 	defer procDestroyWindow.Call(hwnd)
-	theme, _, _ := procOpenThemeData.Call(hwnd, uintptr(unsafe.Pointer(u16("WINDOW"))))
-	if theme == 0 {
-		return fail("OpenThemeData", "")
-	}
-	m.theme = theme
-	defer procCloseThemeData.Call(theme)
 
 	dark, corner, backdrop := int32(1), int32(dwmwcpRound), int32(dwmsbtTransientWindow)
 	procDwmSetWindowAttribute.Call(hwnd, dwmwaUseImmersiveDarkMode, uintptr(unsafe.Pointer(&dark)), 4)
@@ -516,30 +497,55 @@ func (m *glassMenu) paint() {
 	var row int32
 	if hr, _, _ := procGetBufferedPaintBits.Call(pb, uintptr(unsafe.Pointer(&bits)), uintptr(unsafe.Pointer(&row))); hr == 0 && bits != nil && int(row) >= l.w {
 		px := l.paint(m.tint, m.hover)
+		overPremul(px, m.words)
 		dst := unsafe.Slice((*byte)(bits), int(row)*l.h*4)
 		for y := 0; y < l.h; y++ {
 			copy(dst[y*int(row)*4:y*int(row)*4+l.w*4], px[y*l.w*4:(y+1)*l.w*4])
 		}
 	}
-	for _, t := range m.texts {
+	procEndBufferedPaint.Call(pb, 1)
+}
+
+// drawWords has Windows draw the menu's words 4× bigger on black (red: white
+// words, green: grey ones), then shrinks them to the menu's size.
+func (m *glassMenu) drawWords() []byte {
+	const ss = menuTextScale
+	l := m.layout
+	bw, bh := l.w*ss, l.h*ss
+	bi := bitmapInfo{biSize: 40, biWidth: int32(bw), biHeight: -int32(bh), biPlanes: 1, biBitCount: 32}
+	var bits unsafe.Pointer
+	dib, _, _ := procCreateDIBSection.Call(0, uintptr(unsafe.Pointer(&bi)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if dib == 0 || bits == nil {
+		return nil
+	}
+	defer procDeleteObject.Call(dib)
+	dc, _, _ := procCreateCompatibleDC.Call(0)
+	if dc == 0 {
+		return nil
+	}
+	defer procDeleteDC.Call(dc)
+	oldBmp, _, _ := procSelectObject.Call(dc, dib)
+	defer procSelectObject.Call(dc, oldBmp)
+	procSetBkMode.Call(dc, bkTransparent)
+	for _, t := range l.texts() {
 		f := m.font(t.bold, t.small)
 		if t.title {
 			f = m.fonts[3]
 		}
-		old, _, _ := procSelectObject.Call(mem, f)
-		opts := dttOpts{dwFlags: dttTextColor | dttComposited, crText: 0x00FFFFFF}
+		old, _, _ := procSelectObject.Call(dc, f)
+		color := uintptr(0x0000FF) // red (COLORREF is 0x00BBGGRR)
 		if t.dim {
-			opts.crText = 0x00B8B2AE // BGR: a soft grey
+			color = 0x00FF00 // green
 		}
-		opts.dwSize = uint32(unsafe.Sizeof(opts))
+		procSetTextColor.Call(dc, color)
 		flags := uintptr(dtSingleLine | dtVCenter | dtNoPrefix | dtEndEllipsis)
 		if t.right {
 			flags |= dtRight
 		}
-		r := rect{int32(t.r.l), int32(t.r.t), int32(t.r.r), int32(t.r.b)}
-		procDrawThemeTextEx.Call(m.theme, mem, 0, 0, uintptr(unsafe.Pointer(u16(t.text))), ^uintptr(0), flags,
-			uintptr(unsafe.Pointer(&r)), uintptr(unsafe.Pointer(&opts)))
-		procSelectObject.Call(mem, old)
+		r := rect{int32(t.r.l * ss), int32(t.r.t * ss), int32(t.r.r * ss), int32(t.r.b * ss)}
+		procDrawTextW.Call(dc, uintptr(unsafe.Pointer(u16(t.text))), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags)
+		procSelectObject.Call(dc, old)
 	}
-	procEndBufferedPaint.Call(pb, 1)
+	procGdiFlush.Call()
+	return menuTextLayer(unsafe.Slice((*byte)(bits), bw*bh*4), l.w, l.h)
 }

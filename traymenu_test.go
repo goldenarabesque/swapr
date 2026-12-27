@@ -173,3 +173,43 @@ func TestMenuEnVerrePeinture(t *testing.T) {
 		must(t, os.WriteFile(filepath.Join(dir, "menu.json"), b, 0o644))
 	}
 }
+
+func TestMenuEnVerreMots(t *testing.T) {
+	const w, h, ss = 3, 2, menuTextScale
+	big := make([]byte, w*ss*h*ss*4)
+	set := func(x, y int, red, green byte) {
+		for sy := 0; sy < ss; sy++ {
+			for sx := 0; sx < ss; sx++ {
+				i := ((y*ss+sy)*w*ss + x*ss + sx) * 4
+				big[i+2], big[i+1] = red, green
+			}
+		}
+	}
+	set(0, 0, 255, 0) // a white word, full
+	set(1, 0, 0, 255) // a grey word, full
+	// (2,0): half covered by a white word
+	for sy := 0; sy < ss; sy++ {
+		for sx := 0; sx < ss/2; sx++ {
+			big[((0*ss+sy)*w*ss+2*ss+sx)*4+2] = 255
+		}
+	}
+	out := menuTextLayer(big, w, h)
+	px := func(x, y int) []byte { i := (y*w + x) * 4; return out[i : i+4] }
+	if p := px(0, 0); p[0] != 255 || p[3] != 255 {
+		t.Fatalf("blanc : %v", p)
+	}
+	if p := px(1, 0); p[2] != 178 || p[3] != 255 {
+		t.Fatalf("gris : %v", p)
+	}
+	if p := px(2, 0); p[3] < 128 || p[3] > 200 || p[0] != p[3] {
+		t.Fatalf("bord lissé : %v", p)
+	}
+	if p := px(0, 1); p[3] != 0 {
+		t.Fatalf("vide : %v", p)
+	}
+	dst := []byte{100, 100, 100, 255}
+	overPremul(dst, []byte{128, 128, 128, 128})
+	if dst[0] < 177 || dst[0] > 179 || dst[3] != 255 {
+		t.Fatalf("superposition : %v", dst)
+	}
+}

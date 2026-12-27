@@ -445,3 +445,62 @@ func menuTint(card []byte, n, w, h int) []byte {
 	}
 	return px
 }
+
+// ---------- Words ----------
+
+// Windows draws the words 4× bigger, in red (normal) and green (grey words),
+// on black; menuTextLayer shrinks that back to the menu's size, each pixel
+// the average of its 4×4 (smooth edges, like the window's text), and turns
+// it into white and grey words over transparency (premultiplied BGRA).
+const menuTextScale = 4
+
+var menuDim = rgba{178, 178, 186, 1}
+
+func menuTextLayer(big []byte, w, h int) []byte {
+	const ss = menuTextScale
+	bw := w * ss
+	out := make([]byte, w*h*4)
+	if len(big) < bw*h*ss*4 {
+		return out
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			var red, green int
+			for sy := 0; sy < ss; sy++ {
+				row := ((y*ss+sy)*bw + x*ss) * 4
+				for sx := 0; sx < ss; sx++ {
+					i := row + sx*4 // BGRA
+					red += int(big[i+2])
+					green += int(big[i+1])
+				}
+			}
+			cw := math.Pow(float64(red)/(255*ss*ss), 0.8) // a touch bolder, as text usually is on screen
+			cd := math.Pow(float64(green)/(255*ss*ss), 0.8)
+			cd *= 1 - cw
+			a := cw + cd
+			if a <= 0 {
+				continue
+			}
+			i := (y*w + x) * 4
+			out[i] = uint8(math.Min(255, 255*cw+menuDim.b*cd+0.5))
+			out[i+1] = uint8(math.Min(255, 255*cw+menuDim.g*cd+0.5))
+			out[i+2] = uint8(math.Min(255, 255*cw+menuDim.r*cd+0.5))
+			out[i+3] = uint8(math.Min(255, 255*a+0.5))
+		}
+	}
+	return out
+}
+
+// overPremul puts a premultiplied layer over another, in place.
+func overPremul(dst, src []byte) {
+	for i := 0; i+3 < len(dst) && i+3 < len(src); i += 4 {
+		a := src[i+3]
+		if a == 0 {
+			continue
+		}
+		k := 255 - int(a)
+		for c := 0; c < 4; c++ {
+			dst[i+c] = uint8(min(255, int(src[i+c])+(int(dst[i+c])*k+127)/255))
+		}
+	}
+}
