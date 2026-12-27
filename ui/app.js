@@ -8,7 +8,7 @@ const TEXTS = {
     helpTitle: "Comment ça marche",
     settingsTitle: "Paramètres",
     close: "Fermer",
-    myAccounts: "Mes comptes",
+    myAccounts: "Comptes",
     add: "Ajouter",
     launchLabel: "Après le changement, ouvrir",
     launchClient: "Client", launchClientTitle: "Ouvrir le Riot Client",
@@ -54,7 +54,7 @@ const TEXTS = {
     jumpTip: "Tu peux aussi épingler Swapr à la barre des tâches : un clic droit sur son icône affiche tes comptes.",
     updStatusOk: "Tu as la dernière version · %s",
     updStatusNew: "La version %s est disponible",
-    sessionActive: "Session active",
+    sessionActive: "Connecté",
     noSession: "Aucune session",
     unknownRiotId: "Riot ID inconnu",
     savedTag: "Enregistré",
@@ -169,7 +169,7 @@ const TEXTS = {
     helpTitle: "How it works",
     settingsTitle: "Settings",
     close: "Close",
-    myAccounts: "My accounts",
+    myAccounts: "Accounts",
     add: "Add",
     launchLabel: "After switching, open",
     launchClient: "Client", launchClientTitle: "Open the Riot Client",
@@ -215,7 +215,7 @@ const TEXTS = {
     jumpTip: "You can also pin Swapr to the taskbar: right-click its icon to see your accounts.",
     updStatusOk: "You’re on the latest version · %s",
     updStatusNew: "Version %s is available",
-    sessionActive: "Active session",
+    sessionActive: "Signed in",
     noSession: "No session",
     unknownRiotId: "Unknown Riot ID",
     savedTag: "Saved",
@@ -443,6 +443,41 @@ function cardArt(sel, name, src, ambient = false) {
   return el;
 }
 
+// Mica: the signed-in account's card, blurred, behind the whole window. A new
+// account's colours melt in over the old ones (the old layer goes once the
+// new one is in), so a switch recolours the window instead of cutting.
+let micaKey = null;
+function setMica(src, name) {
+  const key = (src || "") + "|" + (src ? "" : name || "");
+  if (key === micaKey) return;
+  const first = micaKey === null;
+  micaKey = key;
+  const back = $(".backdrop");
+  const tint = String(name ? hue(name) : 250); // nobody signed in: Swapr's own violet
+  back.style.setProperty("--h", tint);
+  const layer = src
+    ? h("img.mica", { src, alt: "", draggable: "false" })
+    : h("div.mica.none", { style: { "--h": tint } });
+  const old = [...back.querySelectorAll(".mica")];
+  back.append(layer);
+  const done = () => old.forEach((el) => el.remove());
+  if (first || matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+  layer.animate([{ opacity: 0, filter: "blur(90px) saturate(1.7) brightness(.8)" }, { opacity: 1, filter: "blur(44px) saturate(1.7) brightness(.95)" }],
+    { duration: 900, easing: "cubic-bezier(.4, 0, .2, 1)" }).finished.then(done, done);
+}
+
+// The account's small picture: its square player card, its League icon in
+// League mode (or when it has nothing else), or its initial.
+function avatarNode(a) {
+  const lol = profileGame(a) === "lol" && a.lolAvatar ? true : !a.avatar && !!a.lolAvatar;
+  const src = lol ? a.lolAvatar : a.avatar;
+  const initial = () => h("div.avatar.none", { style: { "--h": String(hue(a.name)) }, "aria-hidden": "true", text: ([...a.name.trim()][0] || "?").toUpperCase() });
+  if (!src) return initial();
+  const img = h("img.avatar" + (lol ? ".lol" : ""), { src, alt: "", draggable: "false" });
+  img.addEventListener("error", () => img.replaceWith(initial()));
+  return img;
+}
+
 // "Name#TAG" → the #TAG de-emphasized.
 function nameNode(tag, text) {
   const i = text.lastIndexOf("#");
@@ -583,32 +618,43 @@ function render() {
 
 // ---------- Session active ----------
 
+// The account shown last, to play the arrival of a new one.
+let heroKey;
 function renderHero() {
   const hero = $("#hero");
   hero.replaceChildren();
   hero.classList.remove("hero-empty", "has-banner");
   const s = state.session || { state: "none" };
   const acc = s.state === "saved" ? state.accounts.find((a) => a.id === s.accountId) : null;
+  const key = acc ? acc.id : s.state + (s.riotId || "");
+  if (heroKey !== undefined && heroKey !== key) {
+    hero.classList.remove("arriving");
+    void hero.offsetWidth; // restart the animation
+    hero.classList.add("arriving");
+    setTimeout(() => hero.classList.remove("arriving"), 900);
+  }
+  heroKey = key;
+  setMica(acc ? acc.banner || acc.avatar || acc.lolAvatar : "", acc ? acc.name : s.riotId || "");
 
   if (acc) {
-    hero.append(cardArt("div.hero-banner", acc.name, acc.banner, true));
+    hero.append(cardArt("div.hero-banner", acc.name, acc.banner));
     hero.classList.add("has-banner");
     const pb = profileBits(acc);
     const act = state.activity ? presChip(isPlaying(state.activity) ? "game" : "live", activityText(state.activity), t("actActivityOf", acc.name)) : null;
-    const chips = [pb.badge, pb.level ? h("span.chip", { text: t("level", pb.level) }) : null, act].filter(Boolean);
+    const chips = [pb.badge, pb.level ? h("span", { text: t("level", pb.level) }) : null, act].filter(Boolean);
     hero.append(
       h("div.hero-label", {}, h("span.pulse.ok"), t("sessionActive")),
       h("div.hero-row", {},
         h("div.hero-name", {},
           pb.icon ? h("div.name-line", {}, pb.icon, nameNode("strong", acc.name)) : nameNode("strong", acc.name),
           h("span", { text: acc.riotId || t("unknownRiotId") }),
-          chips.length ? h("div.chips", {}, chips) : null),
+          chips.length ? h("div.hero-meta", {}, chips) : null),
         h("span.tag.ok", {}, icon("check"), t("savedTag"))),
       h("div.hero-foot", {},
         h("span.hero-note", {}, t("savedAgo"), h("b", { text: ago(acc.savedAt) })),
         h("div.hero-actions", {},
-          acc.tracker ? h("button.btn.small.stats-btn", { onclick: () => openTracker(acc, statsGame()), title: statsTitle(acc) }, icon("stats"), t("stats")) : null,
-          h("button.btn.small", { onclick: saveCurrent, title: t("updateTitle") }, icon("refresh"), t("update")))));
+          acc.tracker ? h("button.btn.small", { onclick: () => openTracker(acc, statsGame()), title: statsTitle(acc) }, t("stats")) : null,
+          h("button.btn.small.primary", { onclick: saveCurrent, title: t("updateTitle") }, t("update")))));
   } else if (s.state === "unsaved") {
     const label = s.riotId || t("unrecognized");
     hero.append(
@@ -618,7 +664,7 @@ function renderHero() {
         h("span.tag.warn", {}, t("newTag"))),
       h("div.hero-foot", {},
         h("span.hero-note", {}, t("saveHint")),
-        h("button.btn.primary.small", { onclick: saveCurrent }, icon("save"), t("save"))));
+        h("button.btn.primary.small", { onclick: saveCurrent }, t("save"))));
   } else {
     hero.classList.add("hero-empty");
     hero.append(
@@ -627,7 +673,7 @@ function renderHero() {
         h("div.hero-name", {}, h("strong", { text: t("nobody") }), h("span", { text: t("signInClient") }))),
       h("div.hero-foot", {},
         h("span.hero-note", {}, rich(t("stayHint"))),
-        h("button.btn.small", { onclick: openClient }, icon("play"), t("openClient"))));
+        h("button.btn.small", { onclick: openClient }, t("openClient"))));
   }
 }
 
@@ -660,25 +706,22 @@ function renderAccounts() {
     const shortcut = key ? ` (Ctrl+${key})` : "";
     const current = a.id === state.currentId;
     const pb = profileBits(a);
-    const metaBits = [a.riotId || t("unknownRiotId")];
-    if (pb.level) metaBits.push(t("level", pb.level));
     const status = current ? null : cardStatus(a);
-    const meta = h("div.card-meta", {}, metaBits.join("  ·  "), status ? h("i", { text: "  ·  " }) : h("i", { text: "  ·  " + ago(a.savedAt) }), status);
+    const meta = h("div.card-meta", {}, h("span", { text: a.riotId || t("unknownRiotId") }), pb.badge, status || h("span", { text: ago(a.savedAt) }));
     list.append(h("li.card" + (current ? ".current" : ""), {
       "data-id": a.id,
       style: { "animation-delay": `${Math.min(i, 8) * 35}ms` },
       ondblclick: (e) => { if (!current && !e.target.closest("button")) (a.signedOut ? relogin(a) : switchTo(a)); },
     },
-      cardArt("div.row-art", a.name, a.banner, true),
+      avatarNode(a),
       movable ? h("button.grip", { type: "button", "aria-label": t("moveAccount", a.name), title: t("dragHint"), onpointerdown: startDrag, onkeydown: gripKey }, icon("grip")) : null,
-      h("div.card-info", {}, h("div.card-title", {}, key ? h("kbd.key", { text: key, "aria-hidden": "true" }) : null, pb.icon, nameNode("div.card-name", a.name), pb.badge, settingsTag(a)), meta),
+      h("div.card-info", {}, h("div.card-title", {}, key ? h("kbd.key", { text: key, "aria-hidden": "true" }) : null, nameNode("div.card-name", a.name), settingsTag(a)), meta),
       h("div.card-actions", {},
         current
-          ? h("span.tag.ok", {}, icon("check"), t("current"))
+          ? h("span.tag.ok", { text: t("current") })
           : a.signedOut
-            ? h("button.play.relog", { onclick: () => relogin(a), title: t("signedOutHint") + shortcut }, t("relogin"), icon("arrow"))
-            : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) + shortcut }, verb, icon("arrow")),
-        a.tracker ? h("button.kebab.stats-icon", { onclick: () => openTracker(a, statsGame()), title: statsTitle(a), "aria-label": statsTitle(a) }, icon("stats")) : null,
+            ? h("button.play.relog", { onclick: () => relogin(a), title: t("signedOutHint") + shortcut }, t("relogin"))
+            : h("button.play", { onclick: () => switchTo(a), title: t("switchTo", a.name) + shortcut }, verb),
         h("button.kebab", { "aria-label": t("optionsOf", a.name), "aria-haspopup": "menu", "aria-expanded": "false", onclick: (e) => openMenu(e.currentTarget, a) }, icon("dots")))));
   });
   list.append(h("li", {}, h("button.add-card", { onclick: addAccount }, icon("plus"), t("addAccount"))));
@@ -812,23 +855,17 @@ window.addEventListener("blur", hideKeys);
 
 function emptyState() {
   const art = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  art.setAttribute("viewBox", "0 0 120 84");
   art.setAttribute("class", "empty-art");
+  art.setAttribute("viewBox", "0 0 92 56");
   art.innerHTML =
-    '<defs><linearGradient id="ea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#ff7a59"/></linearGradient></defs>' +
-    '<rect x="22" y="6" width="76" height="22" rx="7" fill="#1a1a1f"/>' +
-    '<rect x="14" y="31" width="92" height="24" rx="8" fill="#232329"/>' +
-    '<rect x="6" y="57" width="108" height="26" rx="9" fill="url(#ea)"/>' +
-    '<circle cx="22" cy="70" r="7" fill="#fff" fill-opacity=".9"/>' +
-    '<rect x="35" y="65.5" width="40" height="4" rx="2" fill="#fff" fill-opacity=".85"/>' +
-    '<rect x="35" y="72.5" width="26" height="3.5" rx="1.75" fill="#fff" fill-opacity=".5"/>' +
-    '<circle cx="28" cy="43" r="6" fill="#3a3a42"/><rect x="40" y="39.5" width="34" height="3.5" rx="1.75" fill="#3a3a42"/>' +
-    '<rect x="40" y="45.5" width="22" height="3" rx="1.5" fill="#2e2e35"/>';
+    '<rect x="4" y="10" width="62" height="36" rx="9" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".18"/>' +
+    '<rect x="26" y="6" width="62" height="36" rx="9" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-opacity=".3"/>' +
+    '<circle cx="47" cy="24" r="7.5" fill="#fff" fill-opacity=".35"/><circle cx="54" cy="24" r="7.5" fill="none" stroke="#fff" stroke-width="2"/>';
   return h("div.empty", {}, art,
     h("h3", { text: t("emptyTitle") }),
     h("p", { text: t("emptyText") }),
     stepsList(t("emptySteps")),
-    h("button.btn.primary", { onclick: saveCurrent }, icon("save"), t("saveConnected")));
+    h("button.btn.primary", { onclick: saveCurrent }, t("saveConnected")));
 }
 
 // ---------- Menu d'une carte ----------
@@ -909,7 +946,7 @@ function dialog({ ic = "info", tone = "", title, body, node, input, confirm = t(
     root.hidden = false;
     root.onpointerdown = (e) => { if (e.target === root) finish(alert ? true : null); };
     document.addEventListener("keydown", onKey, true);
-    setTimeout(() => { if (field) { field.focus(); field.select(); } else main.focus(); }, 30);
+    setTimeout(() => { if (field) { field.focus(); field.select(); } else main.focus({ preventScroll: true }); }, 30);
   });
 }
 
@@ -1328,13 +1365,26 @@ function bugSection() {
     h("p.updates-note", { text: t("bugNote") }));
 }
 
+// Language: FR / EN. Changing it reopens Settings in the new language.
+function langSection() {
+  const pick = (l) => h("button", { type: "button", "data-l": l, "aria-pressed": String(lang === l), onclick: async () => {
+    if (l === lang) return;
+    await setLanguage(l);
+    $("#modal-root .modal-actions .btn")?.click();
+    setTimeout(showSettings, 60);
+  } }, l.toUpperCase());
+  return h("div.updates", {},
+    h("div.updates-head", {}, h("span.updates-title", { text: t("langLabel") }),
+      h("div.lang", { id: "lang", role: "group", "aria-label": t("langLabel") }, pick("fr"), pick("en"))));
+}
+
 // Settings: Windows (Start menu, open with Windows), updates and bug report. Also opened
 // from "Settings" in the menu of the icon next to the clock.
 let settingsOpen = false;
 async function showSettings() {
   if (settingsOpen) return;
   settingsOpen = true;
-  const node = h("div.settings", {}, windowsSection(), updateSection(), bugSection(),
+  const node = h("div.settings", {}, langSection(), windowsSection(), updateSection(), bugSection(),
     state && state.version ? h("p.version-tag", { text: "Swapr " + state.version }) : null);
   await dialog({ ic: "gear", title: t("settingsTitle"), node, confirm: t("close"), alert: true });
   settingsOpen = false;
@@ -1369,10 +1419,9 @@ function renderLaunch() {
   placeThumb(true);
 }
 
-// The glossy thumb behind the choice: it stretches towards the new option
-// like a drop of liquid, settles with a small bounce, a light sweeps across
-// it and the chosen icon pops.
-const thumb = h("span.seg-thumb", { "aria-hidden": "true" }, h("i"));
+// The white thumb behind the choice: it stretches towards the new option
+// like a drop of liquid and settles with a small bounce.
+const thumb = h("span.seg-thumb", { "aria-hidden": "true" });
 $("#launch").prepend(thumb);
 $("#launch").classList.add("has-thumb");
 let thumbAt = null; // { v, x, w }
@@ -1396,14 +1445,6 @@ function placeThumb(animate) {
     { transform: `translateX(${l}px) scaleY(.9)`, width: `${r - l}px`, offset: 0.42 },
     { transform: `translateX(${to.x}px)`, width: `${to.w}px` },
   ], { duration: 560, easing: "cubic-bezier(.3, 1.25, .5, 1)" });
-  thumb.querySelector("i").animate([
-    { left: right ? "-40%" : "110%", opacity: 0 },
-    { opacity: 1, offset: 0.35 },
-    { left: right ? "110%" : "-40%", opacity: 0 },
-  ], { duration: 620, delay: 80, easing: "cubic-bezier(.4, 0, .2, 1)" });
-  const ic = btn.querySelector("svg");
-  if (ic) ic.animate([{ transform: "scale(1)" }, { transform: "scale(1.35) rotate(-10deg)", offset: 0.4 }, { transform: "scale(1)" }],
-    { duration: 520, delay: 120, easing: "cubic-bezier(.34, 1.4, .64, 1)" });
 }
 // The labels change width with the language or the window: follow without animating.
 new ResizeObserver(() => placeThumb(false)).observe($("#launch"));
@@ -1433,7 +1474,6 @@ applyStaticTexts();
 $("#add-btn").addEventListener("click", addAccount);
 $("#help-btn").addEventListener("click", showHelp);
 $("#settings-btn").addEventListener("click", showSettings);
-for (const b of document.querySelectorAll("#lang button")) b.addEventListener("click", () => setLanguage(b.dataset.l));
 document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
 window.addEventListener("focus", () => { if (!busy) load(); });
 

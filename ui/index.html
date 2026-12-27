@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d12">
+  <meta name="theme-color" content="#050507">
   <meta name="color-scheme" content="dark">
   <title>Swapr</title>
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
@@ -16,27 +16,13 @@
     <div class="intro-bg"></div>
     <div class="intro-stage">
       <div class="intro-mark-wrap">
-        <div class="intro-ring"></div>
+        <div class="intro-glow"></div>
         <svg class="intro-mark" viewBox="0 0 40 40">
-          <defs>
-            <linearGradient id="mk-intro" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ff5468"/>
-              <stop offset="1" stop-color="#ff8a4c"/>
-            </linearGradient>
-            <linearGradient id="shine-intro" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-              <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
-              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-            </linearGradient>
-            <clipPath id="clip-intro"><path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/></clipPath>
-          </defs>
-          <path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="url(#mk-intro)"/>
-          <g clip-path="url(#clip-intro)"><polygon class="intro-shine" points="2,-2 12,-2 0,42 -10,42" fill="url(#shine-intro)"/></g>
-          <path class="intro-a1" d="M11 15h17m-4.5-4.5L28 15l-4.5 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path class="intro-a2" d="M29 25H12m4.5 4.5L12 25l4.5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="intro-c1" cx="15" cy="20" r="10.8" fill="#fff" fill-opacity=".3"/>
+          <circle class="intro-c2" cx="25" cy="20" r="10.8" fill="none" stroke="#fff" stroke-width="3"/>
         </svg>
       </div>
-      <div class="intro-word"><span>S</span><span>W</span><span>A</span><span>P</span><span>R</span></div>
+      <div class="intro-word"><span>S</span><span>w</span><span>a</span><span>p</span><span>r</span></div>
       <p class="intro-tag" data-i18n="tagline">Un clic, un autre compte</p>
     </div>
   </div>
@@ -45,14 +31,8 @@
   <header class="top">
     <div class="brand">
       <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-        <defs>
-          <linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#ff5468"/>
-            <stop offset="1" stop-color="#ff8a4c"/>
-          </linearGradient>
-        </defs>
-        <path d="M8 2h24a6 6 0 0 1 6 6v18l-12 12H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z" fill="url(#mk)"/>
-        <path d="M11 15h17m-4.5-4.5L28 15l-4.5 4.5M29 25H12m4.5 4.5L12 25l4.5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="15" cy="20" r="10.8" fill="#fff" fill-opacity=".3"/>
+        <circle cx="25" cy="20" r="10.8" fill="none" stroke="#fff" stroke-width="3"/>
       </svg>
       <div class="brand-text">
         <h1>Swapr</h1>
@@ -60,10 +40,6 @@
       </div>
     </div>
     <div class="top-actions">
-      <div class="lang" id="lang" role="group" data-i18n-aria="langLabel">
-        <button type="button" data-l="fr">FR</button>
-        <button type="button" data-l="en">EN</button>
-      </div>
       <button class="icon-btn" id="settings-btn" data-i18n-title="settingsTitle" data-i18n-aria="settingsTitle">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       </button>
@@ -79,7 +55,7 @@
 
     <section class="accounts-section">
       <div class="section-head">
-        <h2><span data-i18n="myAccounts">Mes comptes</span> <span class="count" id="count">0</span></h2>
+        <h2><span data-i18n="myAccounts">Comptes</span> <span class="count" id="count">0</span></h2>
         <button class="text-btn" id="add-btn">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           <span data-i18n="add">Ajouter</span>
@@ -90,22 +66,18 @@
   </main>
 
   <footer class="dock">
-    <span class="dock-label" data-i18n="launchLabel">Ouvrir après le changement</span>
+    <span class="dock-label" data-i18n="launchLabel">Après le changement, ouvrir</span>
     <div class="segmented" id="launch" role="radiogroup" data-i18n-aria="launchLabel">
       <button role="radio" data-v="0" data-i18n-title="launchClientTitle">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M3 8.5h18M8 21h8"/></svg>
         <span data-i18n="launchClient">Client</span>
       </button>
       <button role="radio" data-v="1" data-i18n-title="launchValorantTitle">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
         <span>VALORANT</span>
       </button>
       <button role="radio" data-v="2" data-i18n-title="launchLeagueTitle">
-        <svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5v9M8.2 9.7l7.6 4.6"/></svg>
         <span>LoL</span>
       </button>
       <button role="radio" data-v="3" data-i18n-title="launchNothingTitle">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg>
         <span data-i18n="launchNothing">Rien</span>
       </button>
     </div>

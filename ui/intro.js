@@ -1,8 +1,9 @@
 "use strict";
 
-// Opening animation, about one second: the Swapr mark pops in, its two
-// arrows slide into place (the swap), a light sweeps across it, then it
-// flies to its spot in the header while the window fills in, piece by piece.
+// Opening animation, about one second: the two rings of the Swapr mark slide
+// across each other and settle (the swap), the name comes in, then the mark
+// flies to its spot in the header while the signed-in account's colours bloom
+// behind the window and its pieces come in, one after the other.
 // A click or a key skips it; it is off when Windows asks for less motion.
 // Everything runs on animations (no timers), so it can be slowed down whole.
 
@@ -18,7 +19,6 @@
 
   const q = (s) => intro.querySelector(s);
   const EASE = "cubic-bezier(.2, .8, .2, 1)";
-  const SPRING = "cubic-bezier(.34, 1.5, .64, 1)";
   const entrance = [];
   const play = (el, frames, opts, list = entrance) => {
     if (!el) return null;
@@ -28,23 +28,24 @@
   };
   const from = (style) => [{ opacity: 0, ...style }, { opacity: 1, transform: "none", filter: "blur(0px)" }];
 
-  // 1. Entrance.
-  const mark = q(".intro-mark");
+  // 1. Entrance: the rings come from either side, cross a little, settle.
   const wrap = q(".intro-mark-wrap");
-  play(mark, from({ transform: "scale(.55) rotate(-14deg)", filter: "blur(10px)" }), { duration: 560, easing: SPRING });
-  play(q(".intro-a1"), from({ transform: "translateX(-9px)" }), { duration: 440, delay: 170 });
-  play(q(".intro-a2"), from({ transform: "translateX(9px)" }), { duration: 440, delay: 230 });
-  play(q(".intro-shine"), [{ transform: "translateX(-8px)" }, { transform: "translateX(52px)" }],
-    { duration: 700, delay: 420, easing: "cubic-bezier(.45, 0, .2, 1)" });
-  play(q(".intro-ring"), [{ opacity: 0.6, transform: "scale(.7)" }, { opacity: 0, transform: "scale(2.2)" }],
-    { duration: 950, delay: 140, easing: "cubic-bezier(.1, .6, .3, 1)" });
+  const cross = (dx) => [
+    { opacity: 0, transform: `translateX(${dx}px)` },
+    { opacity: 1, transform: `translateX(${-dx * 0.22}px)`, offset: 0.62 },
+    { opacity: 1, transform: "none" },
+  ];
+  play(q(".intro-c1"), cross(-11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
+  play(q(".intro-c2"), cross(11), { duration: 760, delay: 60, easing: "cubic-bezier(.45, 0, .2, 1)" });
+  play(q(".intro-glow"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.05)", offset: 0.55 }, { opacity: 0.55, transform: "scale(1)" }],
+    { duration: 900, delay: 260 });
   [...q(".intro-word").children].forEach((letter, i) =>
-    play(letter, from({ transform: "translateY(16px)", filter: "blur(4px)" }), { duration: 480, delay: 320 + i * 45 }));
-  play(q(".intro-tag"), from({ transform: "translateY(6px)" }), { duration: 420, delay: 560 });
+    play(letter, from({ transform: "translateY(14px)", filter: "blur(4px)" }), { duration: 480, delay: 380 + i * 45 }));
+  play(q(".intro-tag"), from({ transform: "translateY(6px)" }), { duration: 420, delay: 600 });
   // A pause on the full mark, then it leaves.
-  const hold = play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 1 }], { duration: 980, easing: "linear" });
+  const hold = play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 1 }], { duration: 1000, easing: "linear" });
 
-  // 2. Exit: the mark flies to the header, the rest fades, the window fills in.
+  // 2. Exit: the mark flies to the header, the rest fades, the colours bloom.
   let leaving = false;
   const leave = () => {
     if (leaving) return;
@@ -58,7 +59,11 @@
     const exit = [];
     play(q(".intro-word"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 240 }, exit);
     play(q(".intro-tag"), [{ opacity: 1 }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 220 }, exit);
-    play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 0 }], { duration: 460, delay: 120 }, exit);
+    play(q(".intro-glow"), [{ opacity: 0.55 }, { opacity: 0 }], { duration: 260 }, exit);
+    play(q(".intro-bg"), [{ opacity: 1 }, { opacity: 0 }], { duration: 620, delay: 120 }, exit);
+    const back = document.querySelector(".backdrop");
+    if (back) back.animate([{ transform: "scale(1.12)", filter: "brightness(.6)" }, { transform: "none", filter: "none" }],
+      { duration: 1100, delay: 80, easing: EASE, fill: "backwards" });
     if (target) {
       const a = wrap.getBoundingClientRect();
       const b = target.getBoundingClientRect();
