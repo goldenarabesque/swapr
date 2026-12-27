@@ -212,7 +212,7 @@ func loadMenuFonts() bool {
 		if procAddFontMemResourceEx.Find() != nil {
 			return
 		}
-		for _, name := range []string{"inter-500", "inter-600", "inter-display-600"} {
+		for _, name := range []string{"inter-400", "inter-600", "inter-display-600"} {
 			woff, err := uiFiles.ReadFile("ui/fonts/" + name + ".woff")
 			if err != nil {
 				logMenu("font %s: %v", name, err)
@@ -276,9 +276,9 @@ func (t *tray) glassMenu(accounts []trayAccount) (cmd uint32, ok bool) {
 	scale := float64(dpi) / 96
 
 	m := &glassMenu{hover: -1}
-	if loadMenuFonts() {
-		m.fonts = [4]uintptr{makeFont(dip(14, scale), 500, "Inter Medium"), makeFont(dip(14, scale), fwSemibold, "Inter SemiBold"),
-			makeFont(dip(12, scale), 500, "Inter Medium"), makeFont(dip(15, scale), fwSemibold, "Inter Display SemiBold")}
+	if loadMenuFonts() { // Inter looks bigger than Segoe UI at the same size: a point less
+		m.fonts = [4]uintptr{makeFont(dip(13, scale), fwNormal, "Inter"), makeFont(dip(13, scale), fwSemibold, "Inter SemiBold"),
+			makeFont(dip(11, scale), fwNormal, "Inter"), makeFont(dip(14, scale), fwSemibold, "Inter Display SemiBold")}
 	} else {
 		face := "Segoe UI Variable Text"
 		m.fonts = [4]uintptr{makeFont(dip(14, scale), fwNormal, face), makeFont(dip(14, scale), fwSemibold, face),
