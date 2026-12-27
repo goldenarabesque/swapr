@@ -1,4 +1,4 @@
-<img src="docs/banners/title.png" alt="Swapr, VALORANT and League of Legends account switcher: one click, another account" width="100%">
+<img src="docs/banners/title.webp" alt="Swapr, VALORANT and League of Legends account switcher: one click, another account" width="100%">
 
 **One click, another account.** Swapr is a free, open source **VALORANT account switcher** for Windows. It works for every game of the Riot Client: League of Legends, TFT and Legends of Runeterra too. Fast, private, and no password stored.
 
@@ -13,7 +13,7 @@
 
 
 <p align="center">
-  <img src="docs/demo-en.webp" alt="Switching account in Swapr: one click, the Riot Client closes, and the next account is ready" width="420">
+  <img src="docs/demo-en.webp" alt="Switching account in Swapr: one click on Play, then Ctrl+4, and the window takes the colours of each new account's card" width="420">
 </p>
 
 <p align="center">
@@ -21,8 +21,9 @@
   <img src="docs/empty-en.png" alt="Swapr on first launch: no accounts yet, with the steps to save one" width="260">
 </p>
 
-<img src="docs/banners/features.png" alt="Features" width="100%">
+<img src="docs/banners/features.webp" alt="Features" width="100%">
 
+- **Your card, everywhere** (new in 2.0): Swapr opens in its own window, with no title bar, and takes on the colours of the signed-in account's player card, blurred behind frosted glass. Switch accounts and the whole window changes with it.
 - **Switch in one click**: Swapr closes the Riot Client, swaps the saved session, then opens the Riot Client, VALORANT or League of Legends.
 - **Your accounts, your order, your keyboard**: drag the **⠿** handle on the left of a card to reorder your accounts (or focus it and use ↑ ↓). Hold **Ctrl** to see each account's number, and press **Ctrl+1** to **Ctrl+9** to switch without the mouse. The tray menu and the taskbar list follow the same order.
 - **See who is on which account**: the active session shows what the signed-in account is doing (in the menus, in queue, agent select, in a match). If your saved accounts are friends with the one signed in, a card shows **In a match elsewhere** or **Online elsewhere** when someone uses that account on another device, and Swapr asks before switching to it, so that person isn't signed out. Riot only shows the state of friends: add your accounts as friends of each other.
@@ -42,16 +43,16 @@ If Swapr saves you a few logins, a ⭐ on GitHub helps other players find it.
 
 <a name="download"></a>
 
-<img src="docs/banners/download.png" alt="Download" width="100%">
+<img src="docs/banners/download.webp" alt="Download" width="100%">
 
 1. Grab `Swapr-vX.Y.Z-windows-x64.zip` from the [latest release](../../releases/latest).
 2. Extract it (right-click → *Extract All*) and run `Swapr.exe`.
 
-Requires Windows 10 or 11 and Microsoft Edge (installed by default). The interface opens in its own Edge app window, with a separate profile: your usual Edge is not touched.
+Requires Windows 10 or 11. Swapr's window is drawn by WebView2, the web view built into Windows (it comes with Microsoft Edge). If WebView2 can't start, Swapr opens in an Edge app window instead, with a separate profile: your usual Edge is not touched.
 
 The `.exe` isn't code-signed yet, so Windows SmartScreen may show *“Windows protected your PC”*: click **More info** → **Run anyway**. Swapr will apply again to the [SignPath Foundation](https://signpath.org/) free signing program for open-source projects once it is better established (see [CODE_SIGNING.md](CODE_SIGNING.md)).
 
-<img src="docs/banners/how-to-use.png" alt="How to use" width="100%">
+<img src="docs/banners/how-to-use.webp" alt="How to use" width="100%">
 
 1. In the Riot Client, sign in with **Stay signed in** checked.
 2. In Swapr, click **Save**. The Riot ID (Name#TAG) is suggested as the account name.
@@ -61,7 +62,7 @@ The `.exe` isn't code-signed yet, so Windows SmartScreen may show *“Windows pr
 
 > **Never click “Sign out” in the Riot Client.** Riot then invalidates that account's saved session. Always switch through Swapr.
 
-<img src="docs/banners/is-it-safe.png" alt="Is it safe?" width="100%">
+<img src="docs/banners/is-it-safe.webp" alt="Is it safe?" width="100%">
 
 You don't have to trust us: the code is short and readable, and every release is built by GitHub Actions from the tagged source.
 
@@ -69,6 +70,7 @@ You don't have to trust us: the code is short and readable, and every release is
 
 - Only these files in `%LocalAppData%\Riot Games\Riot Client\`: `Data\RiotGamesPrivateSettings.yaml`, `Data\RiotClientPrivateSettings.yaml`, `Data\Cookies\`, `Data\Sessions\`, `Config\RiotClientSettings.yaml`, plus its own `Swapr-ID.txt`.
 - Its own data in `%AppData%\Swapr\`: saved sessions (encrypted with DPAPI: only your Windows session, on this PC, can read them), automatic encrypted backups (last 10), account names, and cached player card images and League profile icons. If you use **Copy VALORANT settings**: the copied settings and each account's settings from before the last copy, in `reglages\`.
+- Its window's data in `%LocalAppData%\Swapr\`: WebView2 keeps the window's cache in `WebView2\`, and `window.log` notes how the window opened (a few lines, replaced at each launch, handy for bug reports). If Swapr ever falls back to an Edge app window, that window's profile is in `Window\`.
 - A `Swapr` shortcut in your own Start menu (`%AppData%\Microsoft\Windows\Start Menu\Programs\Swapr.lnk`), so Windows search lists Swapr as an app instead of `Swapr.exe`. No admin rights, it follows the .exe if you move it, and you can turn it off in **Settings**, which deletes it. If you stop using Swapr, turn it off first (or delete the shortcut).
 - Its taskbar jump list (the accounts you see when you right-click Swapr pinned to the taskbar), written through the Windows Shell like any app's. It holds account names and Riot IDs only, never a session. Small `.ico` copies of the player cards sit next to the cached images.
 - The League of Legends client's `lockfile`, in the game's folder, only while that client is open: it says on which local port the client answers.
@@ -102,7 +104,7 @@ Swapr is not code-signed yet. Windows SmartScreen may therefore show "Windows pr
 
 To check for yourself, upload `Swapr.exe` to [VirusTotal](https://www.virustotal.com) and compare its SHA-256 with `SHA256SUMS.txt`. If an engine flags it, please open an issue with the VirusTotal link so the false positive can be reported to that vendor.
 
-<img src="docs/banners/build.png" alt="Build from source" width="100%">
+<img src="docs/banners/build.webp" alt="Build from source" width="100%">
 
 Install [Go](https://go.dev/dl/), then:
 
@@ -132,19 +134,20 @@ To work on the interface without Windows: `go run -tags devui .`, then open http
 | `tray.go`, `tray_windows.go` | Icon next to the clock and its menu (Shell_NotifyIcon, plain Win32) |
 | `jumplist.go`, `jumplist_windows.go`, `jumpswitch.go`, `icon.go` | Taskbar jump list (ICustomDestinationList), `--switch` handed to the running Swapr through its local API, player-card icons |
 | `startup.go`, `startup_windows.go` | Open Swapr when Windows starts (per-user Run registry value) |
+| `appwindow_windows.go`, `webview2_windows.go`, `window_windows.go` | Swapr's own window: WebView2 loaded and driven through COM by hand (no cgo), no title bar, its own caption buttons; the Edge app window as a fallback |
 | `main_windows.go`, `system_windows.go`, `dpapi_windows.go` | Windows launcher, processes, DPAPI |
 | `tools/mkwinres/`, `assets/` | Icon, version information and manifest of the .exe (`rsrc_windows_amd64.syso`, regenerated with `go run ./tools/mkwinres -version 1.0.2`) |
 | `*_test.go` | Tests (also run on Linux and macOS) |
 
-<img src="docs/banners/faq.png" alt="FAQ" width="100%">
+<img src="docs/banners/faq.webp" alt="FAQ" width="100%">
 
 **Can I get banned?** Swapr only swaps the Riot Client's session files while it is closed. It does not inject anything, does not read game memory and never touches Vanguard. Use it for your own accounts: sharing or selling accounts is against Riot's Terms of Service. This is not a guarantee: use it at your own risk.
 
 **Is copying VALORANT settings safe?** Swapr reads and writes the document VALORANT keeps for each account on Riot's settings service (`Ares.PlayerSettings`), using the session of the account signed in to the Riot Client, like the game does. The Riot Client's local API no longer hands this document to other apps, so this is the only way; open source tools such as ValorantCC work the same way. This is not an official Riot API: Riot doesn't support it and could change it, and copying would then stop working. It gives no advantage and reveals nothing hidden, it only runs when you ask for it, and the settings of the account being changed are always saved first. Other tools do the same, but as with the rest of Swapr, there's no guarantee from Riot.
 
-**The Riot Client asks for my password after switching.** That account was saved without **Stay signed in**, or someone clicked **Sign out**. Sign in again with **Stay signed in** checked, then click **Update**.
+**The Riot Client asks for my password after switching.** That account was saved without **Stay signed in**, or someone clicked **Sign out**. Swapr spots it: the card shows **Sign in again**. Click its **Sign in** button, sign in with **Stay signed in** checked, then click **Save**.
 
-<img src="docs/banners/legal.png" alt="Legal" width="100%">
+<img src="docs/banners/legal.webp" alt="Legal" width="100%">
 
 Swapr isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
