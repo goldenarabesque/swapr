@@ -21,6 +21,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -40,6 +41,15 @@ var devLolProfiles = map[string]lolProfile{
 	"a1b2c3d4-0000-4000-8000-000000000001": {Level: 287, Icon: 9001, Tier: "GOLD", Division: "II", Background: 103015},
 	"a1b2c3d4-0000-4000-8000-000000000002": {Level: 64, Icon: 9002, Tier: "PLATINUM", Division: "IV", Background: 1052},
 	"a1b2c3d4-0000-4000-8000-000000000004": {Level: 198, Icon: 9004, Tier: "EMERALD", Division: "III", Background: 222037},
+}
+
+// devSleep: the fake delays, DEV_SLOW times longer (to film a demo with the
+// page slowed down by as much, then played back at normal speed).
+func devSleep(d time.Duration) {
+	if k, err := strconv.Atoi(os.Getenv("DEV_SLOW")); err == nil && k > 1 && k <= 10 {
+		d *= time.Duration(k)
+	}
+	time.Sleep(d)
 }
 
 // devLolIcon draws a fake round "profile icon".
@@ -166,7 +176,7 @@ func (d *devSystem) Processes() ([]string, error) {
 }
 func (d *devSystem) ProcessPath(string) string { return "" }
 func (d *devSystem) CloseProcesses(names []string, _ time.Duration) error {
-	time.Sleep(900 * time.Millisecond)
+	devSleep(900 * time.Millisecond)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, n := range names {
@@ -175,7 +185,7 @@ func (d *devSystem) CloseProcesses(names []string, _ time.Duration) error {
 	return nil
 }
 func (d *devSystem) Launch(string, []string) error {
-	time.Sleep(500 * time.Millisecond)
+	devSleep(500 * time.Millisecond)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.procs["riotclientservices.exe"] = true
@@ -270,7 +280,7 @@ func (d *devSystem) PutSettings(dir, puuid string, data []byte) error {
 	if !ok || id.PUUID != puuid {
 		return errors.New("not signed in")
 	}
-	time.Sleep(400 * time.Millisecond)
+	devSleep(400 * time.Millisecond)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.prefs[id.PUUID] = append([]byte(nil), data...)
@@ -300,7 +310,7 @@ func main() {
 	fakeExe := append([]byte("MZ"), bytes.Repeat([]byte{0x90}, 2<<20)...)
 	fakeSum := sha256.Sum256(fakeExe)
 	downloadRelease = func(url string, _ int64) ([]byte, error) {
-		time.Sleep(900 * time.Millisecond)
+		devSleep(900 * time.Millisecond)
 		if os.Getenv("DEV_UPDATEFAIL") == "1" {
 			return nil, errors.New("HTTP 404")
 		}
@@ -310,7 +320,7 @@ func main() {
 		return fakeExe, nil
 	}
 	fetchLatestRelease = func() (UpdateInfo, error) {
-		time.Sleep(600 * time.Millisecond)
+		devSleep(600 * time.Millisecond)
 		if os.Getenv("DEV_UPDATE") == "1" {
 			info, err := checkRelease("v1.0.4", releasesPage+"tag/v1.0.4")
 			info.Notes = releaseNotes("## What's new\r\n\r\n- **See who is on which account.** The active session shows what the signed-in account is doing: in the menus, in queue, agent select, in a match.\r\n- **In use elsewhere.** If your saved accounts are friends with the one signed in, a card shows \"In a match elsewhere\" when someone uses that account on another device, and Swapr asks before switching to it.\r\n- **Sign in again, before it fails.** An account whose saved session no longer signs in shows `Sign in again`, and its button walks you through it. See [the docs](https://example.com).")

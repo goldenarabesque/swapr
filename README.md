@@ -113,7 +113,7 @@ go test ./...
 go build -trimpath -ldflags="-H windowsgui" -o Swapr.exe .
 ```
 
-To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_LOL=1`, `DEV_ELSEWHERE=1`, `DEV_SIGNEDOUT=1`, `DEV_UPDATE=1`).
+To work on the interface without Windows: `go run -tags devui .`, then open http://127.0.0.1:8765/auth?t=dev (fake accounts; `DEV_LANG=en|fr`, `DEV_MODE=empty|unsaved`, `DEV_GAME=1`, `DEV_LOL=1`, `DEV_ELSEWHERE=1`, `DEV_SIGNEDOUT=1`, `DEV_UPDATE=1`, `DEV_SLOW=4` to slow the fake delays down for filming).
 
 | Path | Role |
 | --- | --- |
